@@ -188,6 +188,9 @@
                 <button onclick="switchTab('number')" id="tab-number" class="px-5 py-2 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-sm text-sm md:text-base">
                     🔢 數字起卦 (梅花易)
                 </button>
+                <button onclick="switchTab('calendar')" id="tab-calendar" class="px-5 py-2 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-sm text-sm md:text-base">
+                    📅 擇日曆
+                </button>
                 <button onclick="switchTab('records')" id="tab-records" class="px-5 py-2 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-sm text-sm md:text-base">
                     💾 我的紀錄 (<span id="record-count">0</span>)
                 </button>
@@ -410,6 +413,115 @@
                     <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-gray-200">
                         <button onclick="clearCompareSelection(); closeCompareModal();" class="px-4 py-1.5 rounded text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200">清除勾選並關閉</button>
                         <button onclick="closeCompareModal()" class="px-5 py-1.5 rounded text-xs font-bold text-white bg-amber-800 hover:bg-amber-900 shadow">關閉</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 三令五行全維度擇日曆面板 -->
+            <div id="panel-calendar" class="hidden flex-col space-y-3 mb-6 fade-in">
+                <!-- 1. 頂部控制列 -->
+                <div class="bg-[#f5efe2] border border-amber-900/20 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#8b2626] shadow-xs"></span>
+                        <h3 class="text-sm sm:text-base font-extrabold tracking-wider text-amber-950">三令五行全維度擇日曆</h3>
+                        <span class="hidden md:inline text-xs text-amber-900/65">・年令(15%) ‧ 月令(50%) ‧ 日令(35%)</span>
+                    </div>
+
+                    <!-- 喜用五行與策略模式 -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <div class="flex items-center gap-0.5 bg-white/80 p-0.5 rounded-xl border border-amber-900/15" id="cal-xiYongBar"></div>
+                        <div class="flex items-center bg-white/80 p-0.5 rounded-xl border border-amber-900/15 text-[11px]" id="cal-modeBar">
+                            <button type="button" data-cal-mode="single" class="cal-mode-btn px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">補單一用神</button>
+                            <button type="button" data-cal-mode="balance" class="cal-mode-btn px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">通關調候</button>
+                        </div>
+                    </div>
+
+                    <!-- 子時開關與今日 -->
+                    <div class="flex items-center gap-2">
+                        <label class="inline-flex items-center gap-1.5 bg-white/85 border border-amber-900/20 rounded-xl px-2.5 py-1 cursor-pointer select-none hover:border-amber-700/50 transition">
+                            <input type="checkbox" id="cal-ziSwitch" checked class="sr-only peer" />
+                            <span class="w-6 h-3.5 bg-gray-300 rounded-full relative peer-checked:bg-[#8b2626] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-2.5 after:h-2.5 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-2.5"></span>
+                            <span class="text-[11px] font-medium text-amber-950">23:00子時</span>
+                        </label>
+                        <button id="cal-btnToday" type="button" class="px-3 py-1 rounded-xl text-xs font-bold bg-[#8b2626] hover:bg-red-900 text-[#fdfaf2] shadow-xs active:scale-95 transition cursor-pointer">
+                            今日
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. 濃縮單行膠囊工具列 -->
+                <div class="bg-[#faf6ee] border border-amber-900/15 rounded-2xl px-3 py-2 shadow-2xs">
+                    <div class="flex items-center justify-between gap-2 overflow-x-auto">
+                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap" id="cal-capsuleBar">
+                            <button type="button" data-cal-drawer="year" class="cal-capsule-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-amber-900/15 hover:border-amber-600 text-xs transition cursor-pointer shadow-2xs">
+                                <span class="font-bold text-amber-950">一、流年</span>
+                                <span id="cal-capYearSummary" class="text-[11px] text-[#8b2626] font-bold"></span>
+                                <span class="cal-capsule-arrow text-[10px] text-gray-400">▾</span>
+                            </button>
+                            <button type="button" data-cal-drawer="month" class="cal-capsule-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-amber-900/15 hover:border-emerald-600 text-xs transition cursor-pointer shadow-2xs">
+                                <span class="font-bold text-amber-950">二、節氣月</span>
+                                <span id="cal-capMonthSummary" class="text-[11px] text-emerald-700 font-bold"></span>
+                                <span class="cal-capsule-arrow text-[10px] text-gray-400">▾</span>
+                            </button>
+                            <button type="button" data-cal-drawer="day" class="cal-capsule-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-amber-900/15 hover:border-rose-600 text-xs transition cursor-pointer shadow-2xs">
+                                <span class="font-bold text-amber-950">三、吉日精選</span>
+                                <span id="cal-capDaySummary" class="text-[11px] text-rose-700 font-bold"></span>
+                                <span class="cal-capsule-arrow text-[10px] text-gray-400">▾</span>
+                            </button>
+                        </div>
+                        <span class="hidden lg:inline text-[11px] text-amber-900/55 shrink-0">點擊膠囊展開一鍵跳轉・預設收合保留最大日曆視野</span>
+                    </div>
+                    <div id="cal-capsuleDrawer" class="hidden mt-2.5 pt-2.5 border-t border-amber-900/15"></div>
+                </div>
+
+                <!-- 3. 主工作區：左側萬年曆 (8 cols) + 右側單日推論 (4 cols) -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+                    <!-- 左側：萬年曆 -->
+                    <div class="xl:col-span-8 bg-white/95 border border-amber-900/20 rounded-2xl p-3 sm:p-4 shadow-sm space-y-2.5 select-none">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <button id="cal-btnPrevMonth" type="button" aria-label="上個月" class="w-8 h-8 rounded-xl bg-[#faf6ee] border border-amber-900/20 hover:border-amber-700 flex items-center justify-center text-amber-950 active:scale-95 transition cursor-pointer">◀</button>
+                                <div class="flex items-center gap-1.5">
+                                    <select id="cal-selectYear" aria-label="選擇年份" class="bg-[#faf6ee] border border-amber-900/20 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-amber-950 focus:outline-none focus:border-[#8b2626] cursor-pointer"></select>
+                                    <select id="cal-selectMonth" aria-label="選擇月份" class="bg-[#faf6ee] border border-amber-900/20 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-amber-950 focus:outline-none focus:border-[#8b2626] cursor-pointer"></select>
+                                </div>
+                                <button id="cal-btnNextMonth" type="button" aria-label="下個月" class="w-8 h-8 rounded-xl bg-[#faf6ee] border border-amber-900/20 hover:border-amber-700 flex items-center justify-center text-amber-950 active:scale-95 transition cursor-pointer">▶</button>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-gray-600 flex-wrap">
+                                <span class="hidden sm:inline text-gray-400 mr-1">← 左右滑動翻月 →</span>
+                                <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-bold">大吉★</span>
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold">可用○</span>
+                                <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">平</span>
+                                <span class="px-1.5 py-0.5 rounded bg-gray-200 text-gray-500">避✕</span>
+                            </div>
+                        </div>
+
+                        <div id="cal-monthBanner" class="rounded-xl px-3 py-2 bg-[#faf6ee] border border-amber-900/15 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+                        <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-xs font-extrabold text-amber-900/80 py-1 border-b border-amber-900/15">
+                            <div class="text-rose-700">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="text-amber-700">六</div>
+                        </div>
+
+                        <div id="cal-swipeArea" class="touch-pan-y cursor-grab active:cursor-grabbing">
+                            <div id="cal-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：單日三令深度推論 -->
+                    <div class="xl:col-span-4 bg-white/95 border border-amber-900/20 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                        <div id="cal-detailHeader" class="flex items-start justify-between gap-2 pb-2 border-b border-amber-900/15"></div>
+                        <div id="cal-detailPillars" class="grid grid-cols-3 gap-1.5"></div>
+                        <div class="bg-[#faf6ee] border border-amber-900/15 rounded-xl p-2.5 space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-bold text-amber-950">旺・相・休・囚・死 五氣能量</span>
+                                <span id="cal-detailEnergyBasis" class="font-bold text-[#8b2626]"></span>
+                            </div>
+                            <div id="cal-detailEnergyBars" class="space-y-1"></div>
+                        </div>
+                        <div id="cal-detailAdvice" class="space-y-2"></div>
+                        <button type="button" id="cal-btnApplyMonthToCast" class="w-full py-2 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-[#fdfaf2] text-xs font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+                            🔮 以此日「月令五行」代入起卦
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1433,19 +1545,25 @@
         }
 
         function switchTab(mode) {
-            const tabs = ['coin', 'number', 'records'];
+            const tabs = ['coin', 'number', 'calendar', 'records'];
+            const isUtilityTab = (mode === 'records' || mode === 'calendar');
             const qBar = document.getElementById('question-input-bar');
-            if (qBar) qBar.classList.toggle('hidden', mode === 'records');
+            const mBar = document.getElementById('month-selector-container');
+            const tossHist = document.getElementById('toss-history');
+            if (qBar) qBar.classList.toggle('hidden', isUtilityTab);
+            if (mBar) mBar.classList.toggle('hidden', isUtilityTab);
+            if (tossHist) tossHist.classList.toggle('hidden', isUtilityTab);
 
             tabs.forEach(t => {
                 const tabBtn = document.getElementById(`tab-${t}`);
                 const panel = document.getElementById(`panel-${t}`);
+                if (!tabBtn || !panel) return;
                 if (t === mode) {
                     tabBtn.classList.add('tab-active'); 
                     tabBtn.classList.remove('tab-inactive', 'hover:bg-gray-100');
                     panel.classList.remove('hidden'); 
                     panel.classList.add('flex');
-                    if (t === 'records') {
+                    if (isUtilityTab) {
                         document.getElementById('result-panel').classList.add('hidden');
                         const qb = document.getElementById('active-question-banner'); if (qb) qb.classList.add('hidden');
                         const cq = document.getElementById('compare-quick-switcher'); if (cq) cq.classList.add('hidden');
@@ -1454,7 +1572,11 @@
                         const sp = document.getElementById('wuxing-summary-panel'); if (sp) sp.classList.add('hidden');
                         document.getElementById('save-action-panel').classList.add('hidden');
                         document.getElementById('save-action-panel').classList.remove('flex');
+                    }
+                    if (t === 'records') {
                         loadRecordsList();
+                    } else if (t === 'calendar' && window.YijingCalendar) {
+                        window.YijingCalendar.renderAll();
                     }
                 } else {
                     tabBtn.classList.add('tab-inactive', 'hover:bg-gray-100'); 
@@ -3376,6 +3498,768 @@
 
             panel.classList.remove('hidden');
         }
+
+        // ==================== 三令五行全維度擇日曆模組 ====================
+        window.YijingCalendar = (() => {
+            const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+            const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+            const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+            const STEM_WX = { '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土', '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水' };
+            const STEM_YY = { '甲': '陽', '乙': '陰', '丙': '陽', '丁': '陰', '戊': '陽', '己': '陰', '庚': '陽', '辛': '陰', '壬': '陽', '癸': '陰' };
+            const BRANCH_WX = { '寅': '木', '卯': '木', '巳': '火', '午': '火', '辰': '土', '戌': '土', '丑': '土', '未': '土', '申': '金', '酉': '金', '亥': '水', '子': '水' };
+            const BRANCH_CLASH = { '子': '午', '午': '子', '丑': '未', '未': '丑', '寅': '申', '申': '寅', '卯': '酉', '酉': '卯', '辰': '戌', '戌': '辰', '巳': '亥', '亥': '巳' };
+            const BRANCH_COMBINE = { '子': '丑', '丑': '子', '寅': '亥', '亥': '寅', '卯': '戌', '戌': '卯', '辰': '酉', '酉': '辰', '巳': '申', '申': '巳', '午': '未', '未': '午' };
+            const WX_GENERATES = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
+            const WX_GENERATED_BY = { '火': '木', '土': '火', '金': '土', '水': '金', '木': '水' };
+            const WX_CONTROLS = { '木': '土', '土': '水', '水': '火', '火': '金', '金': '木' };
+            const WX_CONTROLLED_BY = { '土': '木', '水': '土', '火': '水', '金': '火', '木': '金' };
+
+            const WX_STYLE = {
+                '木': { text: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-300', bar: 'bg-emerald-600', pill: 'bg-emerald-700 text-white' },
+                '火': { text: 'text-red-700', bg: 'bg-red-50', border: 'border-red-300', bar: 'bg-red-600', pill: 'bg-[#8b2626] text-white' },
+                '土': { text: 'text-amber-900', bg: 'bg-amber-100/80', border: 'border-amber-400', bar: 'bg-amber-700', pill: 'bg-amber-800 text-white' },
+                '金': { text: 'text-yellow-700', bg: 'bg-yellow-50', border: 'border-yellow-400', bar: 'bg-yellow-500', pill: 'bg-yellow-600 text-white' },
+                '水': { text: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-300', bar: 'bg-blue-600', pill: 'bg-blue-700 text-white' },
+            };
+
+            const SOLAR_TERMS = [
+                '小寒', '大寒', '立春', '雨水', '驚蟄', '春分',
+                '清明', '穀雨', '立夏', '小滿', '芒種', '夏至',
+                '小暑', '大暑', '立秋', '處暑', '白露', '秋分',
+                '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
+            ];
+            const TERM_MINUTES = [
+                0, 21208, 42467, 63836, 85337, 107014,
+                128867, 150921, 173149, 195551, 218072, 240693,
+                263343, 285989, 308563, 331033, 353350, 375494,
+                397447, 419210, 440795, 462224, 483532, 504758
+            ];
+
+            function getSolarTermDate(year, idx) {
+                const baseUTC = Date.UTC(1900, 0, 6, 2, 5, 0) - 8 * 3600 * 1000;
+                return new Date(baseUTC + 31556925974.7 * (year - 1900) + TERM_MINUTES[idx] * 60000);
+            }
+
+            const lunarDayFormatter = (() => {
+                try { return new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'short', day: 'numeric' }); }
+                catch (e) { return null; }
+            })();
+            const LUNAR_DAYS_CN = [
+                '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+                '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+                '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+            ];
+
+            function getLunarLabel(dateObj) {
+                if (!lunarDayFormatter) return '';
+                try {
+                    const parts = lunarDayFormatter.formatToParts(dateObj);
+                    const mPart = parts.find(p => p.type === 'month')?.value || '';
+                    const dPart = parts.find(p => p.type === 'day')?.value || '';
+                    const dayNum = parseInt(dPart.replace(/\D/g, ''), 10);
+                    if (!isNaN(dayNum) && dayNum >= 1 && dayNum <= 30) {
+                        if (dayNum === 1) return mPart.replace('月', '') + '月';
+                        return LUNAR_DAYS_CN[dayNum];
+                    }
+                    return dPart;
+                } catch (e) { return ''; }
+            }
+
+            function getTermContext(targetDate) {
+                const y = targetDate.getFullYear();
+                const jieList = [];
+                for (let yr = y - 1; yr <= y + 1; yr++) {
+                    for (let i = 0; i < 24; i += 2) {
+                        jieList.push({ index: i, name: SOLAR_TERMS[i], date: getSolarTermDate(yr, i), isSiLi: [2, 8, 14, 20].includes(i) });
+                    }
+                }
+                let currentJie = jieList[0], nextJie = jieList[1];
+                for (let i = 0; i < jieList.length - 1; i++) {
+                    if (targetDate >= jieList[i].date && targetDate < jieList[i + 1].date) {
+                        currentJie = jieList[i];
+                        nextJie = jieList[i + 1];
+                        break;
+                    }
+                }
+                const nextSiLi = jieList.find(j => j.isSiLi && j.date > targetDate);
+                return { currentJie, nextJie, nextSiLi };
+            }
+
+            function computeTriOrder(dateObj, useEarlyZi = true) {
+                const { currentJie, nextJie, nextSiLi } = getTermContext(dateObj);
+                const liChun = getSolarTermDate(dateObj.getFullYear(), 2);
+                const baziYear = dateObj >= liChun ? dateObj.getFullYear() : dateObj.getFullYear() - 1;
+                const yearIdx = (baziYear - 1984 + 6000) % 60;
+                const yearStem = STEMS[yearIdx % 10];
+                const yearBranch = BRANCHES[yearIdx % 12];
+
+                const monthBranchIdx = ((currentJie.index / 2) + 1) % 12;
+                const monthBranch = BRANCHES[monthBranchIdx];
+                const monthOrderFromYin = (monthBranchIdx - 2 + 12) % 12;
+                const yinStemIdx = (((yearIdx % 10) % 5) * 2 + 2) % 10;
+                const monthStem = STEMS[(yinStemIdx + monthOrderFromYin) % 10];
+
+                const dayRef = new Date(dateObj.getTime());
+                let isZiNextDay = false;
+                if (useEarlyZi && dayRef.getHours() >= 23) {
+                    dayRef.setDate(dayRef.getDate() + 1);
+                    isZiNextDay = true;
+                }
+                const utcTarget = Date.UTC(dayRef.getFullYear(), dayRef.getMonth(), dayRef.getDate());
+                const diffDays = Math.floor((utcTarget - Date.UTC(2000, 0, 1)) / 86400000);
+                const dayIdx = ((54 + diffDays) % 60 + 60) % 60;
+                const dayStem = STEMS[dayIdx % 10];
+                const dayBranch = BRANCHES[dayIdx % 12];
+
+                const DAY_MS = 86400000;
+                const EIGHTEEN_DAYS_MS = 18 * DAY_MS;
+                let isTuWang = false, daysToSiLi = 0;
+                if (nextSiLi) {
+                    const msToSiLi = nextSiLi.date.getTime() - dateObj.getTime();
+                    if (msToSiLi > 0 && msToSiLi <= EIGHTEEN_DAYS_MS) {
+                        isTuWang = true;
+                        daysToSiLi = Math.max(1, Math.ceil(msToSiLi / DAY_MS));
+                    }
+                }
+
+                const rawMonthWx = BRANCH_WX[monthBranch];
+                const activeMonthWx = isTuWang ? '土' : rawMonthWx;
+                const dStemWx = STEM_WX[dayStem];
+                const dBranchWx = BRANCH_WX[dayBranch];
+                let dayRelationTag = '';
+                if (dStemWx === dBranchWx) dayRelationTag = `純${dStemWx}一氣`;
+                else if (WX_GENERATES[dStemWx] === dBranchWx) dayRelationTag = `${dStemWx}${dBranchWx}相生`;
+                else if (WX_GENERATES[dBranchWx] === dStemWx) dayRelationTag = `${dBranchWx}生${dStemWx}有根`;
+                else if (WX_CONTROLS[dStemWx] === dBranchWx) dayRelationTag = `${dStemWx}剋${dBranchWx}`;
+                else dayRelationTag = `${dBranchWx}截腳${dStemWx}`;
+
+                return {
+                    dateObj, isZiNextDay, currentJie, nextJie, nextSiLi, isTuWang, daysToSiLi,
+                    year: { stem: yearStem, branch: yearBranch, stemWx: STEM_WX[yearStem], branchWx: BRANCH_WX[yearBranch] },
+                    month: { stem: monthStem, branch: monthBranch, stemWx: STEM_WX[monthStem], branchWx: rawMonthWx, activeWx: activeMonthWx },
+                    day: { stem: dayStem, branch: dayBranch, stemWx: dStemWx, branchWx: dBranchWx, relationTag: dayRelationTag, dayIdx }
+                };
+            }
+
+            function computeFiveEnergies(tri) {
+                const order = ['木', '火', '土', '金', '水'];
+                const mIdx = order.indexOf(tri.month.activeWx);
+                const baseScore = {
+                    [order[mIdx]]: 50,
+                    [order[(mIdx + 1) % 5]]: 36,
+                    [order[(mIdx + 4) % 5]]: 22,
+                    [order[(mIdx + 3) % 5]]: 14,
+                    [order[(mIdx + 2) % 5]]: 8,
+                };
+                const rankLabel = {
+                    [order[mIdx]]: '旺',
+                    [order[(mIdx + 1) % 5]]: '相',
+                    [order[(mIdx + 4) % 5]]: '休',
+                    [order[(mIdx + 3) % 5]]: '囚',
+                    [order[(mIdx + 2) % 5]]: '死',
+                };
+                baseScore[tri.day.stemWx] += 18;
+                baseScore[tri.day.branchWx] += 17;
+                baseScore[tri.year.stemWx] += 7;
+                baseScore[tri.year.branchWx] += 8;
+                const maxVal = Math.max(...Object.values(baseScore));
+                return order.map(wx => ({
+                    wx, rank: rankLabel[wx], score: baseScore[wx],
+                    pct: Math.min(100, Math.round((baseScore[wx] / maxVal) * 100))
+                })).sort((a, b) => b.score - a.score);
+            }
+
+            function computeBestHours(dayIdx, dayBranch, xiYongWx, shengXiWx) {
+                const HOUR_NAMES = [
+                    '子(23-01)', '丑(01-03)', '寅(03-05)', '卯(05-07)',
+                    '辰(07-09)', '巳(09-11)', '午(11-13)', '未(13-15)',
+                    '申(15-17)', '酉(17-19)', '戌(19-21)', '亥(21-23)'
+                ];
+                const ziStemStart = ((dayIdx % 5) * 2) % 10;
+                const candidates = [];
+                for (let bIdx = 0; bIdx < 12; bIdx++) {
+                    const hBranch = BRANCHES[bIdx];
+                    if (hBranch === BRANCH_CLASH[dayBranch]) continue;
+                    const hStem = STEMS[(ziStemStart + bIdx) % 10];
+                    const hStemWx = STEM_WX[hStem];
+                    const hBranchWx = BRANCH_WX[hBranch];
+                    let hScore = 0;
+                    if (hStemWx === xiYongWx) hScore += 5;
+                    if (hBranchWx === xiYongWx) hScore += 5;
+                    if (hStemWx === shengXiWx) hScore += 3;
+                    if (hBranchWx === shengXiWx) hScore += 3;
+                    if (BRANCH_COMBINE[dayBranch] === hBranch) hScore += 2;
+                    candidates.push({
+                        ganZhi: `${hStem}${hBranch}`, label: HOUR_NAMES[bIdx],
+                        wxDesc: `${hStemWx}${hBranchWx}`, score: hScore, isDaytime: bIdx >= 3 && bIdx <= 10
+                    });
+                }
+                candidates.sort((a, b) => (b.score + (b.isDaytime ? 1.5 : 0)) - (a.score + (a.isDaytime ? 1.5 : 0)));
+                return candidates.slice(0, 2);
+            }
+
+            function evaluateDay(tri, xiYongWx, strategyMode = 'single') {
+                const { year, month, day, isTuWang } = tri;
+                const dStemWx = day.stemWx, dBranchWx = day.branchWx, mActiveWx = month.activeWx;
+                const shengXiWx = WX_GENERATED_BY[xiYongWx];
+                const keXiWx = WX_CONTROLLED_BY[xiYongWx];
+                const xieXiWx = WX_GENERATES[xiYongWx];
+                const isMonthClash = BRANCH_CLASH[month.branch] === day.branch;
+                const isYearClash = BRANCH_CLASH[year.branch] === day.branch;
+
+                let score = 50;
+                if (mActiveWx === xiYongWx) score += 22;
+                else if (mActiveWx === shengXiWx) score += 16;
+                else if (mActiveWx === keXiWx) score -= 18;
+                else if (mActiveWx === xieXiWx) score -= 6;
+
+                const stemIsXi = dStemWx === xiYongWx, branchIsXi = dBranchWx === xiYongWx;
+                const stemIsSheng = dStemWx === shengXiWx, branchIsSheng = dBranchWx === shengXiWx;
+                const stemIsKe = dStemWx === keXiWx, branchIsKe = dBranchWx === keXiWx;
+
+                if (stemIsXi && branchIsXi) score += 34;
+                else if ((stemIsXi && branchIsSheng) || (stemIsSheng && branchIsXi)) score += 30;
+                else if (stemIsXi || branchIsXi) score += (stemIsKe || branchIsKe) ? 8 : 20;
+                else if (stemIsSheng && branchIsSheng) score += (strategyMode === 'balance' ? 28 : 20);
+                else if (stemIsSheng || branchIsSheng) score += (strategyMode === 'balance' ? 16 : 10);
+
+                if (stemIsKe && branchIsKe) score -= 32;
+                else if (stemIsKe || branchIsKe) score -= 16;
+
+                if (strategyMode === 'balance') {
+                    if (mActiveWx === keXiWx && (stemIsXi || branchIsXi)) score += 14;
+                    if (isTuWang && (stemIsSheng || branchIsSheng)) score += 10;
+                }
+                if (isMonthClash) score -= 28;
+                if (isYearClash) score -= 12;
+
+                let grade = 'neutral', badge = '平';
+                if (isMonthClash || score < 38) { grade = 'bad'; badge = isMonthClash ? '月破✕' : '避✕'; }
+                else if (score >= 76) { grade = 'great'; badge = '大吉★'; }
+                else if (score >= 58) { grade = 'good'; badge = '可用○'; }
+
+                const patternTitle = (() => {
+                    if (isMonthClash) return `日支「${day.branch}」沖月令「${month.branch}」逢月破動盪`;
+                    if (stemIsXi && branchIsXi) return `干支純「${xiYongWx}」一氣專旺・能量極純`;
+                    if ((stemIsXi && branchIsSheng) || (stemIsSheng && branchIsXi)) return `${shengXiWx}${xiYongWx}相生通明・有根有力`;
+                    if (mActiveWx === keXiWx && (stemIsXi || branchIsXi)) return `${mActiveWx}令得「${xiYongWx}」調候破局・雪中送炭`;
+                    if (isTuWang && xiYongWx === '火') return `土王用事土旺洩火・宜藉「木」生火通關`;
+                    if (stemIsKe || branchIsKe) return `日柱見忌神「${keXiWx}」剋制喜用・氣場受阻`;
+                    return `${day.stem}${day.branch}日（${day.relationTag}）・氣場平穩運行`;
+                })();
+
+                const yiText = (() => {
+                    if (grade === 'great') return `利重大決策、簽約合作、啟動新專案、公開發表與問事起卦；喜用「${xiYongWx}」氣足，行動果斷易見實效。`;
+                    if (grade === 'good') return `適合推進既定計畫、內部溝通協調與資源整合；借「${dStemWx}${dBranchWx}」氣機穩步前行。`;
+                    if (grade === 'bad') return `宜靜守觀望、資料整理、內部復盤與養氣；遇事多留緩衝空間，不急於一時定案。`;
+                    return `按日常節奏處理常規事務與進度追蹤即可，無須刻意強求突破。`;
+                })();
+
+                const jiText = (() => {
+                    const risks = [];
+                    if (isMonthClash) risks.push(`逢「${day.branch}${month.branch}沖」月破，主變動反覆、易生口舌或合約生變`);
+                    if (isYearClash) risks.push(`逢「${day.branch}${year.branch}沖」歲破，大環境阻力較大`);
+                    if (isTuWang) risks.push(`正值「土王用事」季節交替期，氣場轉換快，忌盲目重押單一方向`);
+                    if (stemIsKe || branchIsKe) risks.push(`日柱帶「${keXiWx}」剋損喜用「${xiYongWx}」，忌衝動拍板與高風險操作`);
+                    if (risks.length === 0) risks.push(`無明顯刑沖，惟須避開「${BRANCH_CLASH[day.branch]}時」日破時辰處理核心要務`);
+                    return risks.join('；') + '。';
+                })();
+
+                return { score, grade, badge, patternTitle, yiText, jiText, bestHours: computeBestHours(day.dayIdx, day.branch, xiYongWx, shengXiWx) };
+            }
+
+            function buildSmartRecommendations(baseToday, xiYongWx, strategyMode) {
+                const shengXiWx = WX_GENERATED_BY[xiYongWx];
+                const keXiWx = WX_CONTROLLED_BY[xiYongWx];
+                const yearsData = [];
+                for (let y = 2026; y <= 2030; y++) {
+                    const yIdx = (y - 1984 + 6000) % 60;
+                    const s = STEMS[yIdx % 10], b = BRANCHES[yIdx % 12];
+                    const sWx = STEM_WX[s], bWx = BRANCH_WX[b];
+                    let yScore = 50;
+                    if (sWx === xiYongWx) yScore += 22;
+                    if (bWx === xiYongWx) yScore += 24;
+                    if (sWx === shengXiWx) yScore += 14;
+                    if (bWx === shengXiWx) yScore += 15;
+                    if (sWx === keXiWx) yScore -= 18;
+                    if (bWx === keXiWx) yScore -= 20;
+                    let tag = '平穩', level = 'neutral';
+                    if (yScore >= 82) { tag = '大運好年'; level = 'great'; }
+                    else if (yScore >= 64) { tag = '順勢可用'; level = 'good'; }
+                    else if (yScore <= 38) { tag = '宜守避險'; level = 'bad'; }
+                    yearsData.push({ year: y, stem: s, branch: b, stemWx: sWx, branchWx: bWx, tag, level });
+                }
+
+                const monthsData = [];
+                const curY = baseToday.getFullYear(), curM = baseToday.getMonth();
+                for (let offset = 0; offset < 12; offset++) {
+                    const probeDate = new Date(curY, curM + offset, 15, 12, 0, 0);
+                    const triMid = computeTriOrder(probeDate, false);
+                    const daysInMonth = new Date(probeDate.getFullYear(), probeDate.getMonth() + 1, 0).getDate();
+                    let tuWangCount = 0;
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        if (computeTriOrder(new Date(probeDate.getFullYear(), probeDate.getMonth(), d, 12, 0, 0), false).isTuWang) tuWangCount++;
+                    }
+                    const mBranchWx = triMid.month.branchWx, mStemWx = triMid.month.stemWx;
+                    let mScore = 50;
+                    if (mBranchWx === xiYongWx) mScore += 28;
+                    else if (mBranchWx === shengXiWx) mScore += 20;
+                    else if (mBranchWx === keXiWx) mScore -= 24;
+                    if (mStemWx === xiYongWx) mScore += 12;
+                    else if (mStemWx === shengXiWx) mScore += 8;
+                    else if (mStemWx === keXiWx) mScore -= 10;
+                    if (tuWangCount >= 10) {
+                        if (xiYongWx === '土' || xiYongWx === '金') mScore += 10;
+                        else if (xiYongWx === '水') mScore -= 12;
+                    }
+                    monthsData.push({
+                        year: probeDate.getFullYear(), month: probeDate.getMonth() + 1,
+                        stem: triMid.month.stem, branch: triMid.month.branch,
+                        stemWx: mStemWx, branchWx: mBranchWx, tuWangCount, score: mScore
+                    });
+                }
+                const sortedMonths = [...monthsData].sort((a, b) => b.score - a.score);
+                const topMonths = sortedMonths.slice(0, 4);
+                const avoidMonths = sortedMonths.slice(-2).reverse();
+
+                const dayCandidates = [];
+                const startDay = new Date(baseToday.getFullYear(), baseToday.getMonth(), baseToday.getDate(), 12, 0, 0);
+                for (let i = 0; i < 60; i++) {
+                    const d = new Date(startDay.getTime() + i * 86400000);
+                    const tri = computeTriOrder(d, false);
+                    const ev = evaluateDay(tri, xiYongWx, strategyMode);
+                    if (ev.grade === 'great' || ev.grade === 'good') dayCandidates.push({ date: d, tri, ev });
+                }
+                dayCandidates.sort((a, b) => b.ev.score - a.ev.score || a.date.getTime() - b.date.getTime());
+                return { yearsData, topMonths, avoidMonths, topDays: dayCandidates.slice(0, 6) };
+            }
+
+            const PREF_KEY = 'yijing_cal_prefs_v1';
+            function loadCalPrefs() {
+                try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; }
+                catch (e) { return {}; }
+            }
+            function saveCalPrefs() {
+                try { localStorage.setItem(PREF_KEY, JSON.stringify({ xiYong: state.xiYong, strategyMode: state.strategyMode, useEarlyZi: state.useEarlyZi })); }
+                catch (e) {}
+            }
+
+            const saved = loadCalPrefs();
+            const DEFAULT_TODAY = new Date();
+            let state = {
+                xiYong: saved.xiYong || '火',
+                strategyMode: saved.strategyMode || 'single',
+                useEarlyZi: saved.useEarlyZi !== undefined ? saved.useEarlyZi : true,
+                activeDrawer: null,
+                viewYear: DEFAULT_TODAY.getFullYear(),
+                viewMonth: DEFAULT_TODAY.getMonth(),
+                selectedDate: new Date(DEFAULT_TODAY.getFullYear(), DEFAULT_TODAY.getMonth(), DEFAULT_TODAY.getDate(), 12, 0, 0)
+            };
+
+            let initialized = false;
+            function isSameYMD(d1, d2) {
+                return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+            }
+
+            function initOnce() {
+                if (initialized) return;
+                const selectYear = document.getElementById('cal-selectYear');
+                const selectMonth = document.getElementById('cal-selectMonth');
+                if (!selectYear || !selectMonth) return;
+
+                let yHtml = '';
+                for (let y = 1900; y <= 2100; y++) yHtml += `<option value="${y}">${y}年</option>`;
+                selectYear.innerHTML = yHtml;
+                let mHtml = '';
+                for (let m = 0; m < 12; m++) mHtml += `<option value="${m}">${m + 1}月</option>`;
+                selectMonth.innerHTML = mHtml;
+
+                const ziSwitch = document.getElementById('cal-ziSwitch');
+                if (ziSwitch) {
+                    ziSwitch.checked = state.useEarlyZi;
+                    ziSwitch.addEventListener('change', () => {
+                        state.useEarlyZi = ziSwitch.checked;
+                        saveCalPrefs();
+                        renderDetailPanel();
+                    });
+                }
+
+                const shiftMonth = (delta) => {
+                    const next = new Date(state.viewYear, state.viewMonth + delta, 1);
+                    state.viewYear = next.getFullYear();
+                    state.viewMonth = next.getMonth();
+                    renderCalendar();
+                };
+
+                document.getElementById('cal-btnPrevMonth')?.addEventListener('click', () => shiftMonth(-1));
+                document.getElementById('cal-btnNextMonth')?.addEventListener('click', () => shiftMonth(1));
+                selectYear.addEventListener('change', (e) => { state.viewYear = parseInt(e.target.value, 10); renderCalendar(); });
+                selectMonth.addEventListener('change', (e) => { state.viewMonth = parseInt(e.target.value, 10); renderCalendar(); });
+
+                document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.strategyMode = btn.getAttribute('data-cal-mode');
+                        saveCalPrefs();
+                        renderAll();
+                    });
+                });
+
+                document.querySelectorAll('.cal-capsule-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.getAttribute('data-cal-drawer');
+                        state.activeDrawer = state.activeDrawer === key ? null : key;
+                        renderCapsulesAndDrawer();
+                    });
+                });
+
+                document.getElementById('cal-btnToday')?.addEventListener('click', () => {
+                    const now = new Date();
+                    state.viewYear = now.getFullYear();
+                    state.viewMonth = now.getMonth();
+                    state.selectedDate = now;
+                    renderAll();
+                });
+
+                document.getElementById('cal-btnApplyMonthToCast')?.addEventListener('click', () => {
+                    const now = new Date();
+                    const useTime = isSameYMD(state.selectedDate, now) ? now : new Date(state.selectedDate.getFullYear(), state.selectedDate.getMonth(), state.selectedDate.getDate(), 12, 0, 0);
+                    const tri = computeTriOrder(useTime, state.useEarlyZi);
+                    const monthSelect = document.getElementById('global-month');
+                    if (monthSelect) {
+                        monthSelect.value = tri.month.activeWx;
+                        onMonthChange();
+                    }
+                    const hintEl = document.getElementById('solar-term-hint');
+                    if (hintEl) {
+                        hintEl.innerText = `📅 已從擇日曆代入 ${useTime.getMonth() + 1}/${useTime.getDate()} 月令：【${tri.month.activeWx}氣】（${tri.month.stem}${tri.month.branch}${tri.isTuWang ? '・土王用事' : ''}）`;
+                    }
+                    switchTab('number');
+                });
+
+                const swipeArea = document.getElementById('cal-swipeArea');
+                if (swipeArea) {
+                    let sx = 0, sy = 0, down = false;
+                    swipeArea.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+                    swipeArea.addEventListener('touchend', (e) => {
+                        if (e.changedTouches.length === 1) {
+                            const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+                            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.25) shiftMonth(dx < 0 ? 1 : -1);
+                        }
+                    }, { passive: true });
+                    swipeArea.addEventListener('mousedown', (e) => { down = true; sx = e.clientX; sy = e.clientY; });
+                    window.addEventListener('mouseup', (e) => {
+                        if (!down) return; down = false;
+                        const dx = e.clientX - sx, dy = e.clientY - sy;
+                        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.35) shiftMonth(dx < 0 ? 1 : -1);
+                    });
+                }
+
+                initialized = true;
+            }
+
+            function renderControls() {
+                const xiYongBar = document.getElementById('cal-xiYongBar');
+                if (!xiYongBar) return;
+                xiYongBar.innerHTML = ['木', '火', '土', '金', '水'].map(wx => {
+                    const active = wx === state.xiYong;
+                    const st = WX_STYLE[wx];
+                    return `<button type="button" data-cal-wx="${wx}" class="cal-wx-btn px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${active ? `${st.pill} shadow-xs` : 'text-gray-500 hover:text-amber-950'}">喜${wx}</button>`;
+                }).join('');
+                xiYongBar.querySelectorAll('.cal-wx-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.xiYong = btn.getAttribute('data-cal-wx');
+                        saveCalPrefs();
+                        renderAll();
+                    });
+                });
+                document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+                    const active = btn.getAttribute('data-cal-mode') === state.strategyMode;
+                    btn.className = `cal-mode-btn px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${active ? 'bg-amber-700 text-white shadow-xs' : 'text-gray-500 hover:text-amber-950'}`;
+                });
+            }
+
+            function renderCapsulesAndDrawer() {
+                const recs = buildSmartRecommendations(new Date(), state.xiYong, state.strategyMode);
+                const capYear = document.getElementById('cal-capYearSummary');
+                const capMonth = document.getElementById('cal-capMonthSummary');
+                const capDay = document.getElementById('cal-capDaySummary');
+                const drawer = document.getElementById('cal-capsuleDrawer');
+                if (!drawer) return;
+
+                const bestYears = recs.yearsData.filter(y => y.level === 'great' || y.level === 'good').map(y => `${y.year}${y.stem}${y.branch}`);
+                if (capYear) capYear.textContent = bestYears.length > 0 ? bestYears.slice(0, 2).join('・') : '2026–2030';
+                if (capMonth) capMonth.textContent = `旺:${recs.topMonths.slice(0, 2).map(m => `${m.month}月(${m.branch})`).join('、')}`;
+                if (capDay) capDay.textContent = recs.topDays.slice(0, 2).map(item => `${item.date.getMonth() + 1}/${item.date.getDate()}${item.tri.day.stem}${item.tri.day.branch}`).join('、') || '點擊查看';
+
+                document.querySelectorAll('.cal-capsule-btn').forEach(btn => {
+                    const isOpen = state.activeDrawer === btn.getAttribute('data-cal-drawer');
+                    const arrow = btn.querySelector('.cal-capsule-arrow');
+                    btn.classList.toggle('ring-2', isOpen);
+                    btn.classList.toggle('ring-amber-500', isOpen);
+                    if (arrow) arrow.textContent = isOpen ? '▴' : '▾';
+                });
+
+                if (!state.activeDrawer) {
+                    drawer.classList.add('hidden');
+                    drawer.innerHTML = '';
+                    return;
+                }
+                drawer.classList.remove('hidden');
+
+                if (state.activeDrawer === 'year') {
+                    drawer.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${recs.yearsData.map(item => {
+                        const sSt = WX_STYLE[item.stemWx], bSt = WX_STYLE[item.branchWx];
+                        let cls = 'border-amber-900/15 bg-white', tagCls = 'text-gray-500 bg-gray-100';
+                        if (item.level === 'great') { cls = 'border-rose-400 bg-rose-50/70'; tagCls = 'text-rose-800 bg-rose-100 font-bold'; }
+                        else if (item.level === 'good') { cls = 'border-emerald-400 bg-emerald-50/70'; tagCls = 'text-emerald-800 bg-emerald-100 font-bold'; }
+                        else if (item.level === 'bad') { cls = 'border-gray-200 bg-gray-50 opacity-65'; }
+                        return `<button type="button" data-jump-year="${item.year}" class="cal-jump-year rounded-xl p-2 border text-center hover:border-amber-600 transition cursor-pointer ${cls}"><div class="text-[11px] text-gray-500">${item.year}年</div><div class="text-base font-black my-0.5"><span class="${sSt.text}">${item.stem}</span><span class="${bSt.text}">${item.branch}</span></div><div class="text-[10px] px-1.5 py-0.5 rounded ${tagCls}">${item.tag}</div></button>`;
+                    }).join('')}</div>`;
+                    drawer.querySelectorAll('.cal-jump-year').forEach(btn => {
+                        btn.addEventListener('click', () => { state.viewYear = parseInt(btn.getAttribute('data-jump-year'), 10); renderCalendar(); });
+                    });
+                } else if (state.activeDrawer === 'month') {
+                    const topHtml = recs.topMonths.map(m => `<button type="button" data-ym="${m.year}-${m.month - 1}" class="cal-jump-ym px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 hover:border-emerald-500 text-xs flex items-center gap-1.5 cursor-pointer"><span class="font-bold text-amber-950">${m.year}/${m.month}月</span><span class="font-bold ${WX_STYLE[m.branchWx].text}">${m.stem}${m.branch}(${m.branchWx})</span>${m.tuWangCount >= 10 ? '<span class="text-[10px] px-1 rounded bg-amber-100 text-amber-900">含土王</span>' : ''}</button>`).join('');
+                    const avoidHtml = recs.avoidMonths.map(m => `<button type="button" data-ym="${m.year}-${m.month - 1}" class="cal-jump-ym px-2.5 py-1 rounded-lg bg-gray-100 border border-gray-300 hover:border-gray-400 text-xs flex items-center gap-1.5 opacity-80 cursor-pointer"><span class="text-gray-600">${m.year}/${m.month}月</span><span class="${WX_STYLE[m.branchWx].text} font-bold">${m.stem}${m.branch}(${m.branchWx})</span></button>`).join('');
+                    drawer.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-xs"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-emerald-800">★ 黃金啟動月：</span>${topHtml}</div><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-gray-500">✕ 保守避險月：</span>${avoidHtml}</div></div>`;
+                    drawer.querySelectorAll('.cal-jump-ym').forEach(btn => {
+                        btn.addEventListener('click', () => { const [y, m] = btn.getAttribute('data-ym').split('-').map(Number); state.viewYear = y; state.viewMonth = m; renderCalendar(); });
+                    });
+                } else if (state.activeDrawer === 'day') {
+                    drawer.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-6 gap-2">${recs.topDays.map(item => {
+                        const d = item.date, sSt = WX_STYLE[item.tri.day.stemWx], bSt = WX_STYLE[item.tri.day.branchWx];
+                        const iso = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+                        return `<button type="button" data-ymd="${iso}" class="cal-jump-day rounded-xl p-2 bg-white border border-rose-300 hover:border-rose-500 text-left transition cursor-pointer shadow-2xs"><div class="flex items-center justify-between text-[11px]"><span class="font-bold text-amber-950">${d.getMonth() + 1}/${d.getDate()}</span><span class="text-gray-500">週${WEEKDAYS[d.getDay()]}</span></div><div class="text-base font-black my-0.5"><span class="${sSt.text}">${item.tri.day.stem}</span><span class="${bSt.text}">${item.tri.day.branch}</span></div><div class="text-[10px] text-amber-800 truncate">${item.tri.day.relationTag}</div></button>`;
+                    }).join('')}</div>`;
+                    drawer.querySelectorAll('.cal-jump-day').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const [y, m, d] = btn.getAttribute('data-ymd').split('-').map(Number);
+                            state.viewYear = y; state.viewMonth = m;
+                            state.selectedDate = new Date(y, m, d, 12, 0, 0);
+                            renderCalendar(); renderDetailPanel();
+                        });
+                    });
+                }
+            }
+
+            function renderCalendar() {
+                const selectYear = document.getElementById('cal-selectYear');
+                const selectMonth = document.getElementById('cal-selectMonth');
+                const monthBanner = document.getElementById('cal-monthBanner');
+                const calendarGrid = document.getElementById('cal-grid');
+                if (!selectYear || !selectMonth || !monthBanner || !calendarGrid) return;
+
+                selectYear.value = state.viewYear;
+                selectMonth.value = state.viewMonth;
+
+                const firstDay = new Date(state.viewYear, state.viewMonth, 1);
+                const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0);
+                const startWeekday = firstDay.getDay();
+                const totalDays = lastDay.getDate();
+
+                const midMonthTri = computeTriOrder(new Date(state.viewYear, state.viewMonth, 15, 12, 0, 0), false);
+                const jieTransitions = [], tuWangDates = [];
+                for (let d = 1; d <= totalDays; d++) {
+                    const curD = new Date(state.viewYear, state.viewMonth, d, 12, 0, 0);
+                    if (computeTriOrder(curD, false).isTuWang) tuWangDates.push(d);
+                    for (let idx = 0; idx < 24; idx++) {
+                        const tDate = getSolarTermDate(state.viewYear, idx);
+                        if (tDate.getFullYear() === state.viewYear && tDate.getMonth() === state.viewMonth && tDate.getDate() === d) {
+                            jieTransitions.push({ day: d, name: SOLAR_TERMS[idx] });
+                        }
+                    }
+                }
+
+                const yStemSt = WX_STYLE[midMonthTri.year.stemWx], yBranchSt = WX_STYLE[midMonthTri.year.branchWx];
+                const mBranchSt = WX_STYLE[midMonthTri.month.branchWx];
+                const jieText = jieTransitions.length > 0 ? jieTransitions.map(j => `${j.day}日「${j.name}」`).join('、') : `主氣「${midMonthTri.currentJie.name}」`;
+                const tuWangBannerHtml = tuWangDates.length > 0
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold">⚠️ 本月 ${tuWangDates[0]}–${tuWangDates[tuWangDates.length - 1]}日 值「土王用事」（月令轉土旺）</span>`
+                    : `<span class="text-gray-500">本月無四立前18天土王交接</span>`;
+
+                monthBanner.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-white border border-amber-900/15 font-bold">年令：<span class="${yStemSt.text}">${midMonthTri.year.stem}</span><span class="${yBranchSt.text}">${midMonthTri.year.branch}</span></span>
+                        <span class="px-2 py-0.5 rounded bg-white border border-amber-900/15 font-bold">月令：<span class="${mBranchSt.text}">${midMonthTri.month.stem}${midMonthTri.month.branch}（${midMonthTri.month.branchWx}旺）</span></span>
+                        <span class="text-amber-950">節氣：${jieText}</span>
+                    </div>
+                    <div>${tuWangBannerHtml}</div>
+                `;
+
+                const todayReal = new Date();
+                let cellsHtml = '';
+                for (let i = 0; i < 42; i++) {
+                    const cellDate = new Date(state.viewYear, state.viewMonth, 1 + (i - startWeekday), 12, 0, 0);
+                    const isCurrentMonth = cellDate.getMonth() === state.viewMonth;
+                    const isToday = isSameYMD(cellDate, todayReal);
+                    const isSelected = isSameYMD(cellDate, state.selectedDate);
+                    const tri = computeTriOrder(cellDate, false);
+                    const ev = evaluateDay(tri, state.xiYong, state.strategyMode);
+                    const lunarStr = getLunarLabel(cellDate);
+
+                    let termTag = '';
+                    for (let idx = 0; idx < 24; idx++) {
+                        if (isSameYMD(getSolarTermDate(cellDate.getFullYear(), idx), cellDate)) { termTag = SOLAR_TERMS[idx]; break; }
+                    }
+
+                    const sSt = WX_STYLE[tri.day.stemWx], bSt = WX_STYLE[tri.day.branchWx];
+                    let cardStyle = 'bg-white border-amber-900/15 hover:border-amber-500';
+                    let badgeStyle = 'bg-gray-100 text-gray-500';
+                    if (ev.grade === 'great') {
+                        cardStyle = 'bg-gradient-to-b from-rose-50 to-white border-rose-400 hover:border-rose-500 shadow-xs';
+                        badgeStyle = 'bg-[#8b2626] text-white font-black';
+                    } else if (ev.grade === 'good') {
+                        cardStyle = 'bg-emerald-50/60 border-emerald-300 hover:border-emerald-500';
+                        badgeStyle = 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold';
+                    } else if (ev.grade === 'bad') {
+                        cardStyle = 'bg-gray-50 border-gray-200 opacity-55 hover:opacity-85';
+                        badgeStyle = 'bg-gray-200 text-gray-500';
+                    }
+                    if (!isCurrentMonth) cardStyle += ' opacity-35';
+                    if (isSelected) cardStyle += ' ring-2 ring-amber-600 border-amber-600 !opacity-100 bg-amber-50/70';
+
+                    const ymdStr = `${cellDate.getFullYear()}-${cellDate.getMonth()}-${cellDate.getDate()}`;
+                    cellsHtml += `
+                        <button type="button" data-cal-ymd="${ymdStr}" class="cal-cell rounded-xl p-1.5 sm:p-2 border text-left transition active:scale-95 cursor-pointer flex flex-col justify-between min-h-[76px] sm:min-h-[92px] ${cardStyle}">
+                            <div class="flex items-center justify-between gap-0.5 w-full">
+                                <span class="text-xs sm:text-sm font-extrabold ${isToday ? 'px-1.5 py-0.2 rounded bg-amber-600 text-white' : 'text-amber-950'}">${cellDate.getDate()}</span>
+                                <span class="text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0.2 rounded leading-tight ${badgeStyle}">${ev.badge}</span>
+                            </div>
+                            <div class="text-lg sm:text-xl font-black tracking-tight leading-none my-1">
+                                <span class="${sSt.text}">${tri.day.stem}</span><span class="${bSt.text}">${tri.day.branch}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-0.5 w-full text-[10px] leading-tight">
+                                <span class="truncate ${termTag ? 'text-[#8b2626] font-bold' : 'text-gray-500'}">${termTag || lunarStr}</span>
+                                ${tri.isTuWang ? '<span class="px-1 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold shrink-0">土王</span>' : ''}
+                            </div>
+                        </button>
+                    `;
+                }
+
+                calendarGrid.innerHTML = cellsHtml;
+                calendarGrid.querySelectorAll('.cal-cell').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const [y, m, d] = btn.getAttribute('data-cal-ymd').split('-').map(Number);
+                        state.selectedDate = new Date(y, m, d, 12, 0, 0);
+                        state.viewYear = y; state.viewMonth = m;
+                        renderCalendar(); renderDetailPanel();
+                    });
+                });
+            }
+
+            function renderDetailPanel() {
+                const detailHeader = document.getElementById('cal-detailHeader');
+                const detailPillars = document.getElementById('cal-detailPillars');
+                const detailEnergyBasis = document.getElementById('cal-detailEnergyBasis');
+                const detailEnergyBars = document.getElementById('cal-detailEnergyBars');
+                const detailAdvice = document.getElementById('cal-detailAdvice');
+                if (!detailHeader || !detailPillars || !detailEnergyBars || !detailAdvice) return;
+
+                const now = new Date();
+                const targetDT = isSameYMD(state.selectedDate, now)
+                    ? now
+                    : new Date(state.selectedDate.getFullYear(), state.selectedDate.getMonth(), state.selectedDate.getDate(), 12, 0, 0);
+
+                const tri = computeTriOrder(targetDT, state.useEarlyZi);
+                const ev = evaluateDay(tri, state.xiYong, state.strategyMode);
+                const energies = computeFiveEnergies(tri);
+                const lunarStr = getLunarLabel(targetDT);
+
+                const headerBadgeMap = {
+                    great: 'bg-[#8b2626] text-white shadow-xs',
+                    good: 'bg-emerald-100 text-emerald-900 border border-emerald-300',
+                    bad: 'bg-rose-100 text-rose-800 border border-rose-300',
+                    neutral: 'bg-gray-100 text-gray-700 border border-gray-300'
+                };
+
+                detailHeader.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h4 class="text-base font-extrabold text-amber-950">${targetDT.getFullYear()}/${targetDT.getMonth() + 1}/${targetDT.getDate()}</h4>
+                            <span class="text-xs text-gray-500">週${WEEKDAYS[targetDT.getDay()]}・農曆${lunarStr}</span>
+                        </div>
+                        <p class="text-[11px] text-gray-600 mt-0.5">
+                            節氣：<strong class="text-amber-950">${tri.currentJie.name}</strong>
+                            ${tri.isTuWang ? `<span class="ml-1 text-amber-800 font-bold">⚠️ 土王用事（距${tri.nextSiLi.name}${tri.daysToSiLi}天）</span>` : ''}
+                        </p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${headerBadgeMap[ev.grade]}">${ev.badge} ${ev.score}分</span>
+                `;
+
+                const makePillarBox = (title, weight, stem, branch, stemWx, branchWx, subNoteHtml) => {
+                    const sSt = WX_STYLE[stemWx], bSt = WX_STYLE[branchWx];
+                    return `
+                        <div class="bg-[#faf6ee] border border-amber-900/15 rounded-xl p-2 flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-[10px] text-gray-500">
+                                <span class="font-bold text-amber-950">${title}</span><span>${weight}</span>
+                            </div>
+                            <div class="text-center my-1"><span class="text-xl font-black"><span class="${sSt.text}">${stem}</span><span class="${bSt.text}">${branch}</span></span></div>
+                            <div class="flex items-center justify-center gap-1 text-[10px] font-bold mb-1">
+                                <span class="px-1 py-0.2 rounded ${sSt.bg} ${sSt.text}">${STEM_YY[stem]}${stemWx}</span>
+                                <span class="px-1 py-0.2 rounded ${bSt.bg} ${bSt.text}">${branchWx}</span>
+                            </div>
+                            <div class="pt-1 border-t border-amber-900/10 text-[10px] text-center leading-tight">${subNoteHtml}</div>
+                        </div>
+                    `;
+                };
+
+                detailPillars.innerHTML = [
+                    makePillarBox('年令', '15%', tri.year.stem, tri.year.branch, tri.year.stemWx, tri.year.branchWx, `<span class="text-gray-500">大勢：</span><strong class="${WX_STYLE[tri.year.branchWx].text}">${tri.year.branchWx}氣</strong>`),
+                    makePillarBox('月令', '50%', tri.month.stem, tri.month.branch, tri.month.stemWx, tri.month.branchWx, tri.isTuWang ? `<span class="text-amber-800 font-bold">土王修正【土旺】</span>` : `<span class="text-gray-500">主氣：</span><strong class="${WX_STYLE[tri.month.activeWx].text}">${tri.month.activeWx}旺</strong>`),
+                    makePillarBox('日令', '35%', tri.day.stem, tri.day.branch, tri.day.stemWx, tri.day.branchWx, `<strong class="${WX_STYLE[tri.day.stemWx].text}">${tri.day.relationTag}</strong>${tri.isZiNextDay ? '<span class="block text-indigo-700">[23:00子時進位]</span>' : ''}`)
+                ].join('');
+
+                if (detailEnergyBasis) detailEnergyBasis.textContent = tri.isTuWang ? '土王用事（土旺）' : `${tri.month.branch}月（${tri.month.activeWx}旺）`;
+
+                detailEnergyBars.innerHTML = energies.map(e => {
+                    const st = WX_STYLE[e.wx], isXi = e.wx === state.xiYong;
+                    return `
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <div class="w-14 shrink-0 flex items-center justify-between font-bold">
+                                <span class="${st.text}">${e.wx}${isXi ? '★' : ''}</span>
+                                <span class="text-[10px] px-1 rounded bg-white border border-amber-900/10 text-gray-600">${e.rank}</span>
+                            </div>
+                            <div class="flex-1 h-2 bg-white rounded-full overflow-hidden border border-amber-900/10">
+                                <div class="h-full rounded-full transition-all duration-300 ${st.bar}" style="width: ${e.pct}%"></div>
+                            </div>
+                            <span class="w-8 text-right font-mono text-[10px] text-gray-500">${e.pct}%</span>
+                        </div>
+                    `;
+                }).join('');
+
+                const xiSt = WX_STYLE[state.xiYong];
+                const hoursHtml = ev.bestHours.map(h => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-[11px]"><strong class="text-[#8b2626]">${h.ganZhi}時</strong><span class="text-gray-600">${h.label}</span></span>`).join('');
+
+                detailAdvice.innerHTML = `
+                    <div class="rounded-xl p-2.5 bg-[#faf6ee] border border-amber-900/15">
+                        <div class="flex items-center justify-between mb-0.5 text-[11px]"><span class="font-extrabold text-amber-900">【氣場總評】</span><span class="text-gray-500">喜用：<strong class="${xiSt.text}">【${state.xiYong}】</strong></span></div>
+                        <p class="text-xs font-bold text-amber-950">${ev.patternTitle}</p>
+                    </div>
+                    <div class="rounded-xl p-2.5 bg-emerald-50/75 border border-emerald-200">
+                        <div class="text-[11px] font-extrabold text-emerald-800 mb-0.5">【宜・適合決策】</div>
+                        <p class="text-xs text-gray-700 leading-relaxed">${ev.yiText}</p>
+                    </div>
+                    <div class="rounded-xl p-2.5 bg-rose-50/75 border border-rose-200">
+                        <div class="text-[11px] font-extrabold text-rose-800 mb-0.5">【忌・風險提醒】</div>
+                        <p class="text-xs text-gray-700 leading-relaxed">${ev.jiText}</p>
+                    </div>
+                    <div class="rounded-xl p-2.5 bg-[#faf6ee] border border-amber-900/15">
+                        <div class="text-[11px] font-extrabold text-sky-900 mb-1">【當日最佳黃金時辰】</div>
+                        <div class="flex flex-wrap gap-1.5">${hoursHtml}</div>
+                    </div>
+                `;
+            }
+
+            function renderAll() {
+                initOnce();
+                renderControls();
+                renderCapsulesAndDrawer();
+                renderCalendar();
+                renderDetailPanel();
+            }
+
+            return { renderAll, computeTriOrder, evaluateDay };
+        })();
 
         initFirebase();
         applyAutoSolarTermMonth(false);
