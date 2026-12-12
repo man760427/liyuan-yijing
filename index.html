@@ -793,49 +793,64 @@
             const rel = getTiYongRelation(tiWuxing, yongWuxing);
             const relTag = rel ? rel.text.split(" ")[0] : "";
 
-            // 判斷吉應或凶應：用生體、體用比和、體剋用 -> 吉應；用剋體、體生用 -> 凶應
+            // 判斷吉應、凶應或比和（雙方能量一致，吉凶要參考其他條件）
+            let isBiHe = false;
             let isJi = true;
             let verdictBadge = "";
             let boxTheme = "";
             if (relTag === "用生體") {
                 isJi = true;
-                verdictBadge = "✨ 用生體 ‧ 吉應";
+                verdictBadge = "✨ 用生體 ‧ 大吉應";
                 boxTheme = "bg-emerald-50/90 border-emerald-300 text-emerald-950";
-            } else if (relTag === "體用比和") {
-                isJi = true;
-                verdictBadge = "✨ 體用比和 ‧ 吉應";
-                boxTheme = "bg-emerald-50/90 border-emerald-300 text-emerald-950";
+            } else if (relTag === "比和卦" || relTag === "體用比和") {
+                isBiHe = true;
+                verdictBadge = "⚖️ 比和卦 ‧ 吉凶參看其他條件";
+                boxTheme = "bg-slate-50/95 border-slate-300 text-slate-900";
             } else if (relTag === "體剋用") {
                 isJi = true;
-                verdictBadge = "✨ 體剋用 ‧ 吉應（須費力可得）";
+                verdictBadge = "✨ 體剋用 ‧ 小吉應（須付出或部分損失）";
                 boxTheme = "bg-teal-50/90 border-teal-300 text-teal-950";
             } else if (relTag === "體生用") {
                 isJi = false;
-                verdictBadge = "⚠️ 體生用 ‧ 耗洩凶應";
+                verdictBadge = "⚠️ 體生用 ‧ 小凶應（洩耗）";
                 boxTheme = "bg-amber-50/95 border-amber-300 text-amber-950";
             } else {
                 isJi = false;
-                verdictBadge = "🚨 用剋體 ‧ 凶應";
+                verdictBadge = "🚨 用剋體 ‧ 大凶應";
                 boxTheme = "bg-rose-50/95 border-rose-300 text-rose-950";
             }
 
-            const mainLabel = isJi ? "吉應" : "凶應";
-            const mainText = isJi ? info.ji : info.xiong;
-            const altLabel = isJi ? "凶應" : "吉應";
-            const altText = isJi ? info.xiong : info.ji;
-
             box.className = `w-full mt-3 p-3 rounded-lg border-2 shadow-xs text-left ${boxTheme}`;
-            box.innerHTML = `
-                <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
-                    <span class="text-xs font-extrabold tracking-wide">📌 變卦用卦【${yongGua.name}卦（${yongGua.yyWuxing}）】${mainLabel}</span>
-                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-white/80 border border-current/20">${verdictBadge}</span>
-                </div>
-                <div class="text-xs sm:text-sm font-semibold leading-relaxed">${mainText}</div>
-                <details class="mt-2 pt-1.5 border-t border-current/15 text-xs opacity-80">
-                    <summary class="cursor-pointer font-bold hover:opacity-100 select-none">查看【${yongGua.name}卦】${altLabel}對照</summary>
-                    <div class="mt-1 leading-relaxed">${altLabel}：${altText}</div>
-                </details>
-            `;
+            if (isBiHe) {
+                box.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                        <span class="text-xs font-extrabold tracking-wide">📌 變卦用卦【${yongGua.name}卦（${yongGua.yyWuxing}）】比和應事對照</span>
+                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-white/80 border border-current/20">${verdictBadge}</span>
+                    </div>
+                    <div class="text-xs text-slate-600 mb-2">雙方能量一致，彼此合作、協調，吉凶要參考其他條件：</div>
+                    <div class="space-y-1.5 text-xs sm:text-sm leading-relaxed">
+                        <div class="p-2 rounded bg-emerald-50/70 border border-emerald-200 text-emerald-950"><span class="font-extrabold">吉應（他件為吉時）：</span>${info.ji}</div>
+                        <div class="p-2 rounded bg-rose-50/70 border border-rose-200 text-rose-950"><span class="font-extrabold">凶應（他件為凶時）：</span>${info.xiong}</div>
+                    </div>
+                `;
+            } else {
+                const mainLabel = isJi ? "吉應" : "凶應";
+                const mainText = isJi ? info.ji : info.xiong;
+                const altLabel = isJi ? "凶應" : "吉應";
+                const altText = isJi ? info.xiong : info.ji;
+
+                box.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                        <span class="text-xs font-extrabold tracking-wide">📌 變卦用卦【${yongGua.name}卦（${yongGua.yyWuxing}）】${mainLabel}</span>
+                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-white/80 border border-current/20">${verdictBadge}</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-semibold leading-relaxed">${mainText}</div>
+                    <details class="mt-2 pt-1.5 border-t border-current/15 text-xs opacity-80">
+                        <summary class="cursor-pointer font-bold hover:opacity-100 select-none">查看【${yongGua.name}卦】${altLabel}對照</summary>
+                        <div class="mt-1 leading-relaxed">${altLabel}：${altText}</div>
+                    </details>
+                `;
+            }
             box.classList.remove('hidden');
         }
 
@@ -991,11 +1006,11 @@
 
         function getTiYongRelation(ti, yong) {
             if (!ti || !yong || !wuxingRelations[ti] || !wuxingRelations[yong]) return null;
-            if (ti === yong) return { text: "體用比和 (吉：同心協力)", style: "bg-blue-50 text-blue-800 border border-blue-200" };
-            if (wuxingRelations[yong].generates === ti) return { text: "用生體 (大吉：得外力相助)", style: "bg-emerald-50 text-emerald-800 border border-emerald-200" };
-            if (wuxingRelations[ti].generates === yong) return { text: "體生用 (凶：勞碌洩氣)", style: "bg-orange-50 text-orange-800 border border-orange-200" };
-            if (wuxingRelations[ti].overcomes === yong) return { text: "體剋用 (小吉：辛勞有成)", style: "bg-amber-50 text-amber-800 border border-amber-200" };
-            if (wuxingRelations[yong].overcomes === ti) return { text: "用剋體 (大凶：受制受阻)", style: "bg-red-50 text-red-800 border border-red-200" };
+            if (ti === yong) return { text: "比和卦 (雙方能量一致，彼此合作、協調，吉凶要參考其他條件)", style: "bg-slate-50 text-slate-800 border border-slate-300" };
+            if (wuxingRelations[yong].generates === ti) return { text: "用生體 (大吉：簡單，順風順水不費力)", style: "bg-emerald-50 text-emerald-800 border border-emerald-200" };
+            if (wuxingRelations[ti].generates === yong) return { text: "體生用 (小凶：洩耗，事難成，或成之有損)", style: "bg-orange-50 text-orange-800 border border-orange-200" };
+            if (wuxingRelations[ti].overcomes === yong) return { text: "體剋用 (小吉：能成，事情最後能掌握，但仍需付出或是有部分損失)", style: "bg-amber-50 text-amber-800 border border-amber-200" };
+            if (wuxingRelations[yong].overcomes === ti) return { text: "用剋體 (大凶：事不成，被壓迫，還有副作用或其他後遺症)", style: "bg-red-50 text-red-800 border border-red-200" };
             return null;
         }
 
@@ -1059,19 +1074,19 @@
             fieldGuaList.forEach(g => {
                 const w = g.wuxing;
                 if (w === tiWuxing) {
-                    tiParty.push({ ...g, desc: `${g.name}(${w}) ＝ 比和助體 (同心相助)` });
+                    tiParty.push({ ...g, desc: `${g.name}(${w}) ＝ 比和 (雙方能量一致，彼此合作協調，吉凶須參考其他條件)` });
                     tiScore += 26;
                 } else if (wuxingRelations[w].generates === tiWuxing) {
-                    tiParty.push({ ...g, desc: `${g.name}(${w}) ➔ 生體 (得大貴人相助 大吉)` });
+                    tiParty.push({ ...g, desc: `${g.name}(${w}) ➔ 用生體 (大吉：助長、支持、順風順水不費力)` });
                     tiScore += 32;
                 } else if (wuxingRelations[w].overcomes === tiWuxing) {
-                    yongParty.push({ ...g, desc: `${g.name}(${w}) ⚔️ 剋體 (受重煞壓制 凶阻)` });
+                    yongParty.push({ ...g, desc: `${g.name}(${w}) ⚔️ 用剋體 (大凶：壓迫、限制，事不成且有後遺症)` });
                     yongScore += 36;
                 } else if (wuxingRelations[tiWuxing].generates === w) {
-                    yongParty.push({ ...g, desc: `${g.name}(${w}) 💧 體生用 (洩氣耗神 勞損)` });
+                    yongParty.push({ ...g, desc: `${g.name}(${w}) 💧 體生用 (小凶：洩耗，事難成，或成之有損)` });
                     yongScore += 20;
                 } else if (wuxingRelations[tiWuxing].overcomes === w) {
-                    neutralParty.push({ ...g, desc: `${g.name}(${w}) ⛏️ 體剋用 (耗力勞役 得財掌權)` });
+                    neutralParty.push({ ...g, desc: `${g.name}(${w}) ⛏️ 體剋用 (小吉：能成且能掌握，但仍需付出或有部分損失)` });
                     tiScore += 12;
                 }
             });
@@ -1252,8 +1267,8 @@
                 bridgeStatusHtml = `
                     <div class="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 shadow-2xs text-xs">
                         <span class="text-lg">✨</span>
-                        <span class="font-bold text-emerald-950">【氣息純和 ‧ 無須搭橋】：</span>
-                        <span class="text-emerald-800">全盤體用皆為生扶比和，無外煞剋體之險，生機流暢無阻，大吉大利！</span>
+                        <span class="font-bold text-emerald-950">【無外煞相剋 ‧ 氣機平順】：</span>
+                        <span class="text-emerald-800">局中無外煞剋體之險，體用為生扶或比和，宜再參看月令與本用生剋細斷吉凶。</span>
                     </div>
                 `;
             }
@@ -1265,7 +1280,7 @@
             // 三卦時空進程演繹 (本卦 -> 互卦 -> 變卦)
             let stage1 = "";
             if (wuxingRelations[origYongWuxing].generates === tiWuxing) stage1 = `本卦用生體（${origYongWuxing}生${tiWuxing}），現況得外部資源滋養，起步極順。`;
-            else if (origYongWuxing === tiWuxing) stage1 = `本卦體用比和（${tiWuxing}同氣），現況和諧順暢，同儕志同道合。`;
+            else if (origYongWuxing === tiWuxing) stage1 = `本卦比和（${tiWuxing}同氣），雙方能量一致，彼此合作、協調，吉凶須參考月令與其他條件。`;
             else if (wuxingRelations[origYongWuxing].overcomes === tiWuxing) stage1 = `本卦用剋體（${origYongWuxing}剋${tiWuxing}），起步壓力沈重，外部環境或對手咄咄逼人。`;
             else if (wuxingRelations[tiWuxing].generates === origYongWuxing) stage1 = `本卦體生用（${tiWuxing}生${origYongWuxing}），現況精力外洩，為他人做嫁衣或耗費過多。`;
             else stage1 = `本卦體剋用（${tiWuxing}剋${origYongWuxing}），我方掌握主導權，辛苦開拓但有所回報。`;
@@ -1281,7 +1296,7 @@
 
             let stage3 = "";
             if (wuxingRelations[chgYongWuxing].generates === tiWuxing) stage3 = `變卦用生體（${chgYongWuxing}生${tiWuxing}），終局得外力大舉相助，圓滿收官，所求終能順遂！`;
-            else if (chgYongWuxing === tiWuxing) stage3 = `變卦體用比和（${tiWuxing}同氣），終局各方歡喜、皆大歡喜，平安大吉！`;
+            else if (chgYongWuxing === tiWuxing) stage3 = `變卦比和（${tiWuxing}同氣），終局雙方能量一致、彼此合作協調，吉凶仍須參考其他條件。`;
             else if (wuxingRelations[chgYongWuxing].overcomes === tiWuxing) stage3 = `變卦用剋體（${chgYongWuxing}剋${tiWuxing}），終局暗藏阻難，謹防臨門一腳生變或晚節受挫！`;
             else if (wuxingRelations[tiWuxing].generates === chgYongWuxing) stage3 = `變卦體生用（${tiWuxing}生${chgYongWuxing}），終局精力耗竭，收穫恐不如預期，防空忙一場！`;
             else stage3 = `變卦體剋用（${tiWuxing}剋${chgYongWuxing}），終局憑意志與實力克難獲勝，收穫掌權！`;
@@ -1724,11 +1739,11 @@
                     if (tyRel) {
                         let shortTag = tyRel.text.split(" ")[0];
                         let detailDesc = tyRel.text;
-                        if (tiObj.wuxing === yongObj.wuxing) detailDesc = `${tiObj.yyWuxing}與${yongObj.yyWuxing}同氣比和，內外和順、同心協力之吉象。`;
-                        else if (wuxingRelations[yongObj.wuxing].generates === tiObj.wuxing) detailDesc = `用(${yongObj.yyWuxing})生體(${tiObj.yyWuxing})，得外力相助、貴人提攜之大吉。`;
-                        else if (wuxingRelations[tiObj.wuxing].generates === yongObj.wuxing) detailDesc = `體(${tiObj.yyWuxing})生用(${yongObj.yyWuxing})，自身付出勞碌、洩氣耗神之象。`;
-                        else if (wuxingRelations[tiObj.wuxing].overcomes === yongObj.wuxing) detailDesc = `體(${tiObj.yyWuxing})剋用(${yongObj.yyWuxing})，我方掌握主導權，辛勞有成。`;
-                        else if (wuxingRelations[yongObj.wuxing].overcomes === tiObj.wuxing) detailDesc = `用(${yongObj.yyWuxing})剋體(${tiObj.yyWuxing})，受外在壓力與阻力制約，宜防風險。`;
+                        if (tiObj.wuxing === yongObj.wuxing) detailDesc = `${tiObj.yyWuxing}與${yongObj.yyWuxing}比和：雙方能量一致，彼此合作、協調，吉凶要參考其他條件。`;
+                        else if (wuxingRelations[yongObj.wuxing].generates === tiObj.wuxing) detailDesc = `用(${yongObj.yyWuxing})生體(${tiObj.yyWuxing})：大吉。簡單，順風順水不費力（生＝助長、支持、支撐、支助、給予）。`;
+                        else if (wuxingRelations[tiObj.wuxing].generates === yongObj.wuxing) detailDesc = `體(${tiObj.yyWuxing})生用(${yongObj.yyWuxing})：小凶。洩耗，事難成，或成之有損。`;
+                        else if (wuxingRelations[tiObj.wuxing].overcomes === yongObj.wuxing) detailDesc = `體(${tiObj.yyWuxing})剋用(${yongObj.yyWuxing})：小吉。能成，事情最後能掌握，但仍需付出或是有部分損失。`;
+                        else if (wuxingRelations[yongObj.wuxing].overcomes === tiObj.wuxing) detailDesc = `用(${yongObj.yyWuxing})剋體(${tiObj.yyWuxing})：大凶。事不成，被壓迫，還有副作用或其他後遺症（剋＝損害、約束、管理、限制、壓制、抓住、控制）。`;
 
                         relHtml = `
                             <div class="mt-2 pt-2 border-t border-gray-200">
