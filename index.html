@@ -4120,13 +4120,18 @@
 
                     const ymdStr = `${cellDate.getFullYear()}-${cellDate.getMonth()}-${cellDate.getDate()}`;
                     cellsHtml += `
-                        <button type="button" data-cal-ymd="${ymdStr}" class="cal-cell rounded-xl p-1.5 sm:p-2 border text-left transition active:scale-95 cursor-pointer flex flex-col justify-between min-h-[76px] sm:min-h-[92px] ${cardStyle}">
+                        <button type="button" data-cal-ymd="${ymdStr}" title="${tri.day.stem}(${STEM_YY[tri.day.stem]}${tri.day.stemWx}) ${tri.day.branch}(${tri.day.branchWx})・${tri.day.relationTag}" class="cal-cell rounded-xl p-1.5 sm:p-2 border text-left transition active:scale-95 cursor-pointer flex flex-col justify-between min-h-[84px] sm:min-h-[100px] ${cardStyle}">
                             <div class="flex items-center justify-between gap-0.5 w-full">
                                 <span class="text-xs sm:text-sm font-extrabold ${isToday ? 'px-1.5 py-0.2 rounded bg-amber-600 text-white' : 'text-amber-950'}">${cellDate.getDate()}</span>
                                 <span class="text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0.2 rounded leading-tight ${badgeStyle}">${ev.badge}</span>
                             </div>
-                            <div class="text-lg sm:text-xl font-black tracking-tight leading-none my-1">
-                                <span class="${sSt.text}">${tri.day.stem}</span><span class="${bSt.text}">${tri.day.branch}</span>
+                            <div class="my-0.5">
+                                <div class="text-lg sm:text-xl font-black tracking-tight leading-none">
+                                    <span class="${sSt.text}">${tri.day.stem}</span><span class="${bSt.text}">${tri.day.branch}</span>
+                                </div>
+                                <div class="text-[9px] sm:text-[11px] font-bold leading-tight mt-0.5 flex items-center gap-0.5">
+                                    <span class="${sSt.text}"><span class="hidden sm:inline">${STEM_YY[tri.day.stem]}</span>${tri.day.stemWx}</span><span class="text-gray-300">/</span><span class="${bSt.text}">${tri.day.branchWx}</span>
+                                </div>
                             </div>
                             <div class="flex items-center justify-between gap-0.5 w-full text-[10px] leading-tight">
                                 <span class="truncate ${termTag ? 'text-[#8b2626] font-bold' : 'text-gray-500'}">${termTag || lunarStr}</span>
