@@ -527,30 +527,6 @@
                         </div>
                     </div>
 
-                    <!-- 體黨 VS 用黨 能量天平條 -->
-                    <div class="bg-white p-4 rounded-xl border border-amber-900/15 shadow-xs mb-5">
-                        <div class="flex justify-between items-center text-xs md:text-sm font-bold mb-2">
-                            <span class="text-emerald-800 flex items-center gap-1.5">
-                                <span id="master-ti-label">🟢 體黨能量 (生助體卦)：</span>
-                                <span id="master-ti-percent">50%</span>
-                            </span>
-                            <span class="text-xs text-gray-400">勢力天平</span>
-                            <span class="text-rose-800 flex items-center gap-1.5">
-                                <span id="master-yong-label">用黨能量 (剋洩體卦)：</span>
-                                <span id="master-yong-percent">50%</span>
-                            </span>
-                        </div>
-                        <!-- 進度條 -->
-                        <div class="w-full bg-rose-200 h-3.5 rounded-full overflow-hidden flex shadow-inner">
-                            <div id="master-ti-bar" class="bg-emerald-600 h-full transition-all duration-700 ease-out" style="width: 50%"></div>
-                            <div id="master-yong-bar" class="bg-rose-600 h-full transition-all duration-700 ease-out" style="width: 50%"></div>
-                        </div>
-                        <div id="master-party-caption" class="flex justify-between items-center text-[11px] text-gray-500 mt-2">
-                            <span>【體黨多 ‧ 體勢盛 ➔ 問事皆吉】</span>
-                            <span>【用黨多 ‧ 體勢衰 ➔ 問事皆凶】</span>
-                        </div>
-                    </div>
-
                     <!-- 特殊格局標籤與月令加成 -->
                     <div class="flex flex-wrap items-center gap-2 mb-5" id="master-tags-container">
                         <!-- 動態填入標籤 -->
@@ -1113,8 +1089,8 @@
                 monthEffect = "🗓️ 月令司權：未指定月令。建議於上方選單指定占卜月份，以獲取天時旺衰精斷。";
             }
 
-            // 通關搭橋法 (Bridging)
-            // 當有用黨剋體時，若局中或月令存在兩者中間的五行（如：金剋木，見水則金生水、水生木）
+            // 通關搭橋法 (Bridging)：正通關（護體）vs 反通關（洩體資用）
+            // 1. 正通關：用剋體時，局中或月令存在中間五行（用 -> 橋 -> 體）
             const attackerList = yongParty.filter(y => wuxingRelations[y.wuxing].overcomes === tiWuxing);
             let bridgeFound = null;
             let greedFound = null;
@@ -1123,13 +1099,18 @@
                 for (let att of attackerList) {
                     const bridgeElem = wuxingRelations[att.wuxing].generates;
                     if (wuxingRelations[bridgeElem].generates === tiWuxing) {
-                        const inField = fieldGuaList.some(f => f.wuxing === bridgeElem) || monthWuxing === bridgeElem;
-                        if (inField) {
+                        const fieldHit = fieldGuaList.find(f => f.wuxing === bridgeElem);
+                        const monthHit = (monthWuxing === bridgeElem);
+                        if (fieldHit || monthHit) {
+                            const sources = [];
+                            if (monthHit) sources.push(`月令(${monthWuxing})`);
+                            if (fieldHit) sources.push(fieldHit.name);
                             bridgeFound = {
                                 attacker: att.wuxing,
                                 bridge: bridgeElem,
                                 target: tiWuxing,
-                                attackerGua: att.name
+                                attackerGua: att.name,
+                                sourceText: sources.join('、')
                             };
                             break;
                         }
@@ -1145,6 +1126,32 @@
                             attackerGua: att.name
                         };
                         break;
+                    }
+                }
+            }
+
+            // 2. 反通關（洩體資用）：體剋用時，局中或月令存在中間五行（體 -> 橋 -> 用，如乾金生水、水生巽木）
+            let reverseBridgeFound = null;
+            const tiControlledList = neutralParty; // 體剋用之卦
+            if (tiControlledList.length > 0) {
+                const bridgeElem = wuxingRelations[tiWuxing].generates;
+                for (let targetGua of tiControlledList) {
+                    if (wuxingRelations[bridgeElem].generates === targetGua.wuxing) {
+                        const fieldHit = fieldGuaList.find(f => f.wuxing === bridgeElem);
+                        const monthHit = (monthWuxing === bridgeElem);
+                        if (fieldHit || monthHit) {
+                            const sources = [];
+                            if (monthHit) sources.push(`月令(${monthWuxing})`);
+                            if (fieldHit) sources.push(fieldHit.name);
+                            reverseBridgeFound = {
+                                ti: tiWuxing,
+                                bridge: bridgeElem,
+                                target: targetGua.wuxing,
+                                targetGua: targetGua.name,
+                                sourceText: sources.join('、')
+                            };
+                            break;
+                        }
                     }
                 }
             }
@@ -1229,49 +1236,68 @@
                 tags.push("💧🔥 水火純象 (無分＋－)");
             }
 
-            // 生成專屬通關搭橋看板 HTML
-            let bridgeStatusHtml = "";
+            // 生成專屬通關搭橋看板 HTML（支援正通關＋反通關同時或單獨呈現）
+            let bridgeCards = [];
             if (bridgeFound) {
-                bridgeStatusHtml = `
-                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 p-3.5 bg-teal-50 border-2 border-teal-300 rounded-xl text-teal-900 shadow-xs">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xl">🌉</span>
+                bridgeCards.push(`
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 p-3.5 bg-teal-50 border-2 border-teal-400 rounded-xl text-teal-900 shadow-xs">
+                        <div class="flex items-start gap-2">
+                            <span class="text-xl shrink-0">🌉</span>
                             <div>
-                                <span class="font-bold text-sm text-teal-950">【通關搭橋成功 ‧ 化煞為生】</span>
-                                <span class="text-xs text-teal-800 ml-1">局逢【${bridgeFound.attacker}剋${bridgeFound.target}】，妙得【${bridgeFound.bridge}】氣居中搭橋！</span>
+                                <div class="font-extrabold text-sm text-teal-950">【正通關（護體通關）‧ 化煞為生吉】</div>
+                                <div class="text-xs text-teal-800 mt-0.5">原逢【${bridgeFound.attacker}剋體${bridgeFound.target}】，得 <b>${bridgeFound.sourceText}</b> 居中搭橋，化敵為助！</div>
                             </div>
                         </div>
-                        <div class="text-xs font-semibold bg-white/95 px-2.5 py-1 rounded border border-teal-200 text-teal-800 shrink-0">
-                            連續相生：${bridgeFound.attacker} ➔ 生${bridgeFound.bridge} ➔ 生${bridgeFound.target} (轉凶為吉)
+                        <div class="text-xs font-extrabold bg-white/95 px-3 py-1.5 rounded-lg border border-teal-300 text-teal-900 shrink-0">
+                            用(${bridgeFound.attacker}) ➔ 生${bridgeFound.bridge} ➔ 生體(${bridgeFound.target}) ✅
                         </div>
                     </div>
-                `;
-            } else if (attackerList.length > 0) {
+                `);
+            }
+            if (reverseBridgeFound) {
+                bridgeCards.push(`
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 p-3.5 bg-amber-50 border-2 border-amber-400 rounded-xl text-amber-950 shadow-xs">
+                        <div class="flex items-start gap-2">
+                            <span class="text-xl shrink-0">⚠️</span>
+                            <div>
+                                <div class="font-extrabold text-sm text-amber-950">【反通關（洩體資用）‧ 對體不利】</div>
+                                <div class="text-xs text-amber-900 mt-0.5">原為「體(${reverseBridgeFound.ti})剋用(${reverseBridgeFound.target})」小吉，但因 <b>${reverseBridgeFound.sourceText}</b> 居中搭橋，反而變成體卦洩氣去生助用卦，掌控力減弱！</div>
+                            </div>
+                        </div>
+                        <div class="text-xs font-extrabold bg-white/95 px-3 py-1.5 rounded-lg border border-amber-300 text-amber-900 shrink-0">
+                            體(${reverseBridgeFound.ti}) ➔ 生${reverseBridgeFound.bridge} ➔ 生用(${reverseBridgeFound.target}) ⚠️
+                        </div>
+                    </div>
+                `);
+            }
+            if (!bridgeFound && attackerList.length > 0) {
                 const attW = attackerList[0].wuxing;
                 const neededBridge = wuxingRelations[attW].generates;
-                bridgeStatusHtml = `
+                bridgeCards.push(`
                     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 p-3.5 bg-rose-50 border-2 border-rose-300 rounded-xl text-rose-900 shadow-xs">
                         <div class="flex items-center gap-2">
                             <span class="text-xl">⚠️</span>
                             <div>
-                                <span class="font-bold text-sm text-rose-950">【局逢相剋 ‧ 需人為通關搭橋】</span>
+                                <span class="font-bold text-sm text-rose-950">【局逢相剋 ‧ 需人為正通關搭橋】</span>
                                 <span class="text-xs text-rose-800 ml-1">局逢【${attW}剋體${tiWuxing}】受外力壓制，局中暫缺搭橋之神。</span>
                             </div>
                         </div>
                         <div class="text-xs font-semibold bg-white/95 px-2.5 py-1 rounded border border-rose-300 text-rose-800 shrink-0">
-                            💡 解厄指引：現實中宜尋求屬【${neededBridge}】之五行（人事物/顧問/策略）來搭橋通關化煞！
+                            💡 解厄指引：現實中宜尋求屬【${neededBridge}】之五行（人事物/顧問/策略）來正通關化煞！
                         </div>
                     </div>
-                `;
-            } else {
-                bridgeStatusHtml = `
+                `);
+            }
+            if (bridgeCards.length === 0) {
+                bridgeCards.push(`
                     <div class="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 shadow-2xs text-xs">
                         <span class="text-lg">✨</span>
                         <span class="font-bold text-emerald-950">【無外煞相剋 ‧ 氣機平順】：</span>
-                        <span class="text-emerald-800">局中無外煞剋體之險，體用為生扶或比和，宜再參看月令與本用生剋細斷吉凶。</span>
+                        <span class="text-emerald-800">局中無外煞剋體之險，亦無反通關洩體，宜再參看月令與本用生剋細斷吉凶。</span>
                     </div>
-                `;
+                `);
             }
+            const bridgeStatusHtml = `<div class="space-y-2.5">${bridgeCards.join('')}</div>`;
 
             const totalScore = Math.max(1, tiScore + yongScore);
             const tiPercent = Math.min(95, Math.max(5, Math.round((tiScore / totalScore) * 100)));
@@ -1354,6 +1380,7 @@
                 yongParty,
                 neutralParty,
                 bridgeFound,
+                reverseBridgeFound,
                 greedFound,
                 bridgeStatusHtml,
                 monthEffect,
@@ -1803,13 +1830,42 @@
                 `;
             };
 
+            const fieldWuxingPool = [
+                { label: "月令", w: currentMonthWuxing },
+                { label: "互卦上", w: trigramData[mutualUpper]?.wuxing },
+                { label: "互卦下", w: trigramData[mutualLower]?.wuxing },
+                { label: "本卦用", w: origYongWuxing },
+                { label: "變卦用", w: changedYongWuxing }
+            ].filter(x => x.w);
+
             const renderTiYongUI = (elementId, tiW, yongW) => {
                 const el = document.getElementById(elementId);
                 const info = getTiYongRelation(tiW, yongW);
                 if (info) {
-                    const strengthText = getTiStrength(currentMonthWuxing, tiW);
-                    el.className = `text-xs font-bold mt-2 px-2 py-1.5 rounded w-full text-center shadow-sm ${info.style}`;
-                    el.innerText = info.text + strengthText;
+                    const strengthText = getTiStrength(currentMonthWuxing, tiW).trim();
+                    const shortTag = info.text.split(" ")[0];
+                    let bridgeHintHtml = "";
+
+                    // 單卡即時通關／反通關偵測
+                    if (wuxingRelations[yongW]?.overcomes === tiW) {
+                        const bElem = wuxingRelations[yongW].generates;
+                        const srcs = fieldWuxingPool.filter(x => x.w === bElem).map(x => x.label);
+                        if (srcs.length > 0) {
+                            bridgeHintHtml = `<div class="mt-1.5 pt-1.5 border-t border-current/15 text-teal-900 font-bold">🌉 正通關：用(${yongW}) ➔ 生${bElem} ➔ 生體(${tiW})〔來源：${[...new Set(srcs)].join('、')}〕</div>`;
+                        }
+                    } else if (wuxingRelations[tiW]?.overcomes === yongW) {
+                        const bElem = wuxingRelations[tiW].generates;
+                        const srcs = fieldWuxingPool.filter(x => x.w === bElem).map(x => x.label);
+                        if (srcs.length > 0) {
+                            bridgeHintHtml = `<div class="mt-1.5 pt-1.5 border-t border-current/15 text-amber-900 font-bold">⚠️ 反通關：體(${tiW}) ➔ 生${bElem} ➔ 生用(${yongW})〔來源：${[...new Set(srcs)].join('、')}，洩體助用〕</div>`;
+                        }
+                    }
+
+                    el.className = `text-xs font-semibold mt-2 px-3 py-2 rounded-lg w-full text-center shadow-xs ${info.style}`;
+                    el.innerHTML = `
+                        <div class="font-bold">${strengthText ? `🌿 ${strengthText.replace(/^【|】$/g, '')}` : `📌 ${shortTag}（未指定月令）`}</div>
+                        ${bridgeHintHtml}
+                    `;
                     el.classList.remove('hidden');
                 } else { 
                     el.classList.add('hidden'); 
@@ -1939,31 +1995,12 @@
                 document.getElementById('master-pattern-badge').innerText = comprehensive.patternTitle;
                 document.getElementById('master-pattern-badge').className = `px-4 py-1.5 rounded-lg border-2 font-bold text-sm md:text-base tracking-wider shadow-xs ${comprehensive.patternClass}`;
 
-                document.getElementById('master-ti-percent').innerText = `${comprehensive.tiPercent}%`;
-                document.getElementById('master-yong-percent').innerText = `${comprehensive.yongPercent}%`;
-                document.getElementById('master-ti-bar').style.width = `${comprehensive.tiPercent}%`;
-                document.getElementById('master-yong-bar').style.width = `${comprehensive.yongPercent}%`;
-
-                const tiLabelEl = document.getElementById('master-ti-label');
-                const yongLabelEl = document.getElementById('master-yong-label');
-                const partyCaptionEl = document.getElementById('master-party-caption');
                 const tiTeamTitleEl = document.getElementById('master-ti-team-title');
                 const yongTeamTitleEl = document.getElementById('master-yong-team-title');
                 if (comprehensive.canFormParty) {
-                    if (tiLabelEl) tiLabelEl.innerText = '🟢 體黨能量 (生助體卦)：';
-                    if (yongLabelEl) yongLabelEl.innerText = '用黨能量 (剋洩體卦)：';
-                    if (partyCaptionEl) partyCaptionEl.innerHTML = '<span>【體黨多 ‧ 體勢盛 ➔ 問事皆吉】</span><span>【用黨多 ‧ 體勢衰 ➔ 問事皆凶】</span>';
                     if (tiTeamTitleEl) tiTeamTitleEl.innerText = '🛡️ 體黨生扶隊伍 (助我之神)：';
                     if (yongTeamTitleEl) yongTeamTitleEl.innerText = '⚔️ 用黨剋洩隊伍 (敵煞洩氣)：';
                 } else {
-                    if (tiLabelEl) tiLabelEl.innerText = '🟢 生扶吉勢 (不論體黨)：';
-                    if (yongLabelEl) yongLabelEl.innerText = '剋洩阻力 (不論用黨)：';
-                    if (partyCaptionEl) {
-                        const isMetalOrEarth = (comprehensive.tiWuxing === '金' || comprehensive.tiWuxing === '土');
-                        partyCaptionEl.innerHTML = isMetalOrEarth
-                            ? `<span class="text-amber-800 font-medium">ℹ️ 體卦屬【${comprehensive.tiWuxing}】未達黨多條件（須本、互、變與月令四者皆同五行方成立）</span>`
-                            : `<span class="text-amber-800 font-medium">ℹ️ 體卦屬【${comprehensive.tiWuxing}】不論體黨／用黨（僅金、土且本互變與月令四者皆同五行才成立）</span>`;
-                    }
                     if (tiTeamTitleEl) tiTeamTitleEl.innerText = '🛡️ 生扶助益卦象 (非論體黨)：';
                     if (yongTeamTitleEl) yongTeamTitleEl.innerText = '⚔️ 剋洩耗損卦象 (非論用黨)：';
                 }
@@ -2001,12 +2038,13 @@
 
                 masterPanel.classList.remove('hidden');
 
-                // 自動平滑滾動至大成總斷面板，確保使用者不用翻找直接映入眼簾
+                // 排盤完成後直接跳至「本卦・互卦・變卦」三卦對照畫面
                 setTimeout(() => {
-                    if (masterPanel && typeof masterPanel.scrollIntoView === 'function') {
-                        masterPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const resultPanel = document.getElementById('result-panel');
+                    if (resultPanel && typeof resultPanel.scrollIntoView === 'function') {
+                        resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }
-                }, 200);
+                }, 180);
             }
 
             renderSimilarRecordsPanel(origHex, changedHex, hasMovingLines, origTiWuxing, origYongWuxing);
