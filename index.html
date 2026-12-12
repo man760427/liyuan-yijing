@@ -1134,24 +1134,39 @@
                 }
             }
 
-            // 特殊格局判定（依規則：僅【金、土】二行才論「體黨多 / 用黨多」，木、火、水不論黨多）
+            // 特殊格局判定（依新規則：僅【金、土】二行才論黨多，且須本卦、互卦、變卦與月令四者皆為同一五行「金或土」才成立體黨多／用黨多）
             const canFormParty = (tiWuxing === "金" || tiWuxing === "土");
-            const isAllTi = canFormParty && (yongParty.length === 0 && tiParty.length >= 2);
-            const isAllYong = canFormParty && (tiParty.length === 0 && yongParty.length >= 2);
+            const isTiPartyDuo = canFormParty &&
+                origYongWuxing === tiWuxing &&
+                mutUpperW === tiWuxing &&
+                mutLowerW === tiWuxing &&
+                chgYongWuxing === tiWuxing &&
+                monthWuxing === tiWuxing;
+
+            const canYongFormParty = (origYongWuxing === "金" || origYongWuxing === "土") && origYongWuxing !== tiWuxing;
+            const isYongPartyDuo = canYongFormParty &&
+                mutUpperW === origYongWuxing &&
+                mutLowerW === origYongWuxing &&
+                chgYongWuxing === origYongWuxing &&
+                monthWuxing === origYongWuxing;
+
+            const hasPartyDuo = isTiPartyDuo || isYongPartyDuo;
+            const isAllTi = !hasPartyDuo && (yongParty.length === 0 && tiParty.length >= 2);
+            const isAllYong = !hasPartyDuo && (tiParty.length === 0 && yongParty.length >= 2);
 
             let patternTitle = "";
             let patternClass = "";
             let tags = [];
 
-            if (isAllTi) {
-                patternTitle = "【全體吉格 ‧ 滿盤生扶所謀必遂】";
+            if (isTiPartyDuo) {
+                patternTitle = `【體黨多成立 ‧ 四同${tiWuxing}氣勢盛大吉】`;
                 patternClass = "border-emerald-600 text-emerald-800 bg-emerald-50";
-                tags.push("全體卦", "滿盤生扶", "大吉無傷", "百事順遂");
+                tags.push("體黨多成立", `本互變月令皆${tiWuxing}`, "體勢極盛", "問事皆吉");
                 tiScore += 45;
-            } else if (isAllYong) {
-                patternTitle = "【全用大凶 ‧ 群煞圍攻諸事不利】";
+            } else if (isYongPartyDuo) {
+                patternTitle = `【用黨多成立 ‧ 四同${origYongWuxing}氣群煞聚黨】`;
                 patternClass = "border-rose-600 text-rose-800 bg-rose-50";
-                tags.push("全用卦", "四面受敵", "大凶之象", "急須避退");
+                tags.push("用黨多成立", `本互變月令皆${origYongWuxing}`, "用勢極盛", "謹慎避退");
                 yongScore += 45;
             } else if (bridgeFound) {
                 patternTitle = "【通關搭橋 ‧ 化煞為生逢凶化吉】";
@@ -1166,27 +1181,29 @@
                 tags.push("貪生忘剋", `${greedFound.attacker}貪生${greedFound.child}`, "煞氣消解", "平順少阻");
                 yongScore = Math.max(15, yongScore - 25);
                 tiScore += 20;
-            } else if (canFormParty && tiScore >= yongScore + 25) {
-                patternTitle = "【體黨勢盛 ‧ 根基雄厚問事皆吉】";
+            } else if (isAllTi) {
+                patternTitle = "【滿盤生扶 ‧ 諸事順遂吉象】";
                 patternClass = "border-emerald-700 text-emerald-900 bg-emerald-50";
-                tags.push("體黨多", "體勢盛", "問事皆吉", "貴人拱衛");
-            } else if (canFormParty && yongScore >= tiScore + 25) {
-                patternTitle = "【用黨猖獗 ‧ 體勢孤衰問事皆凶】";
+                tags.push("滿盤生扶", "順遂吉象", canFormParty ? "未成黨多(須本互變月令皆同)" : `${tiWuxing}卦不論黨多`);
+                tiScore += 25;
+            } else if (isAllYong) {
+                patternTitle = "【剋洩圍困 ‧ 宜守慎行避險】";
                 patternClass = "border-red-700 text-red-900 bg-red-50";
-                tags.push("用黨多", "體勢衰", "問事皆凶", "慎防破敗");
-            } else if (!canFormParty && tiScore >= yongScore + 25) {
+                tags.push("剋洩圍困", "慎防破耗", canFormParty ? "未成黨多(須本互變月令皆同)" : `${tiWuxing}卦不論黨多`);
+                yongScore += 25;
+            } else if (tiScore >= yongScore + 25) {
                 patternTitle = "【生扶得助 ‧ 外力相生諸事順遂】";
                 patternClass = "border-emerald-700 text-emerald-900 bg-emerald-50";
-                tags.push("生扶得助", "順遂吉象", `${tiWuxing}卦不論黨多`);
-            } else if (!canFormParty && yongScore >= tiScore + 25) {
+                tags.push("生扶得助", "順遂吉象", canFormParty ? "未成黨多" : `${tiWuxing}卦不論黨多`);
+            } else if (yongScore >= tiScore + 25) {
                 patternTitle = "【剋洩偏重 ‧ 宜防阻礙謹慎應對】";
                 patternClass = "border-red-700 text-red-900 bg-red-50";
-                tags.push("剋洩偏重", "謹慎守成", `${tiWuxing}卦不論黨多`);
+                tags.push("剋洩偏重", "謹慎守成", canFormParty ? "未成黨多" : `${tiWuxing}卦不論黨多`);
             } else {
                 patternTitle = "【體用均平 ‧ 勢均力敵謀定後動】";
                 patternClass = "border-sky-700 text-sky-900 bg-sky-50";
                 tags.push("體用均勢", "互有牽制", "中平持重");
-                if (!canFormParty) tags.push(`${tiWuxing}卦不論黨多`);
+                tags.push(canFormParty ? "未成黨多" : `${tiWuxing}卦不論黨多`);
             }
 
             if (plusCount + minusCount > 0) {
@@ -1270,22 +1287,18 @@
             else stage3 = `變卦體剋用（${tiWuxing}剋${chgYongWuxing}），終局憑意志與實力克難獲勝，收穫掌權！`;
 
             let finalAdvise = "";
-            if (isAllTi) {
-                finalAdvise = "【全體大吉令】：滿盤純吉無傷，體勢極盛！天時地利人和皆在於我，求財發財、求名得名、問婚和合、問病即癒，大膽進取必獲豐盛！";
-            } else if (isAllYong) {
-                finalAdvise = "【全用大凶戒】：局中群煞無情圍剋，體卦孤木難支！凡事阻滯重重、極易破耗招災。此時萬不可盲目出擊或孤注一擲，宜閉門守正、韜光養晦以待天時。";
+            if (isTiPartyDuo) {
+                finalAdvise = `【體黨多成立大吉】：體卦（${tiWuxing}）之本卦、互卦、變卦與月令四者皆同屬【${tiWuxing}】氣！『體黨多，體勢盛，問事皆吉』。全盤同氣拱衛、得令旺極，凡所謀求皆順遂大吉！`;
+            } else if (isYongPartyDuo) {
+                finalAdvise = `【用黨多成立警訊】：用卦（${origYongWuxing}）之本卦、互卦、變卦與月令四者皆同屬【${origYongWuxing}】氣，用黨結聚成勢、體勢相對孤弱。宜保守防禦、審慎避險，切忌躁進！`;
             } else if (bridgeFound) {
                 finalAdvise = `【通關化煞訣】：卦中雖逢剋害，但妙得【${bridgeFound.bridge}】氣搭橋通關！凡事切忌硬碰硬，應主動尋找屬【${bridgeFound.bridge}】之貴人（如仲介、法律、長輩或協調者）居中斡旋，必能轉危為安、反敗為勝！`;
             } else if (greedFound) {
                 finalAdvise = "【貪生解厄訣】：剋我者因貪生而忘剋，凶氣已散大半。事情轉機在於轉換思維，主動開闢新合作模式或轉移對手矛盾，即可化險為夷。";
-            } else if (canFormParty && tiPercent >= 65) {
-                finalAdvise = "【體黨勢盛吉斷】：體卦黨羽眾多、體勢充盈盛大！『體黨多，體勢盛，問事皆吉』。當前氣運正隆，正宜大展宏圖，凡所謀求皆得天助人合！";
-            } else if (canFormParty && tiPercent <= 35) {
-                finalAdvise = "【用黨猖獗凶斷】：用卦黨羽龐大、體卦孤單衰微！『用黨多，體勢衰，問事皆凶』。此時行事如逆水行舟，宜保守防禦，勿輕信承諾，慎防財務虧損與合約陷阱。";
-            } else if (!canFormParty && tiPercent >= 65) {
-                finalAdvise = `【生扶得助吉斷】：體卦（${tiWuxing}）得外部生扶助力較多，局勢順遂可為（註：木火水不論黨多，專看本用生剋與月令）。`;
-            } else if (!canFormParty && tiPercent <= 35) {
-                finalAdvise = `【剋洩偏重警語】：體卦（${tiWuxing}）受外部剋洩耗損較重，宜保守審慎、步步為營（註：木火水不論黨多，專看本用生剋與月令）。`;
+            } else if (isAllTi || tiPercent >= 65) {
+                finalAdvise = `【生扶得助吉斷】：體卦（${tiWuxing}）得外部生扶助力較多，局勢順遂可為（註：未達「本互變與月令四同金或土」，不以體黨多論）。`;
+            } else if (isAllYong || tiPercent <= 35) {
+                finalAdvise = `【剋洩偏重警語】：體卦（${tiWuxing}）受外部剋洩耗損較重，宜保守審慎、步步為營（註：未達「本互變與月令四同金或土」，不以用黨多論）。`;
             } else {
                 finalAdvise = "【中平權衡斷語】：體用相爭、勢均力敵。事情成敗繫於人為努力與細節把握，善用互卦中的轉機，沉穩應對方能轉安。";
             }
@@ -1313,7 +1326,9 @@
 
             return {
                 isStatic,
-                canFormParty,
+                canFormParty: hasPartyDuo,
+                isTiPartyDuo,
+                isYongPartyDuo,
                 tiWuxing,
                 patternTitle,
                 patternClass,
@@ -1928,7 +1943,12 @@
                 } else {
                     if (tiLabelEl) tiLabelEl.innerText = '🟢 生扶吉勢 (不論體黨)：';
                     if (yongLabelEl) yongLabelEl.innerText = '剋洩阻力 (不論用黨)：';
-                    if (partyCaptionEl) partyCaptionEl.innerHTML = `<span class="text-amber-800 font-medium">ℹ️ 體卦屬【${comprehensive.tiWuxing}】不論體黨／用黨（僅金、土論黨多，木水火專看本用生剋與月令）</span>`;
+                    if (partyCaptionEl) {
+                        const isMetalOrEarth = (comprehensive.tiWuxing === '金' || comprehensive.tiWuxing === '土');
+                        partyCaptionEl.innerHTML = isMetalOrEarth
+                            ? `<span class="text-amber-800 font-medium">ℹ️ 體卦屬【${comprehensive.tiWuxing}】未達黨多條件（須本、互、變與月令四者皆同五行方成立）</span>`
+                            : `<span class="text-amber-800 font-medium">ℹ️ 體卦屬【${comprehensive.tiWuxing}】不論體黨／用黨（僅金、土且本互變與月令四者皆同五行才成立）</span>`;
+                    }
                     if (tiTeamTitleEl) tiTeamTitleEl.innerText = '🛡️ 生扶助益卦象 (非論體黨)：';
                     if (yongTeamTitleEl) yongTeamTitleEl.innerText = '⚔️ 剋洩耗損卦象 (非論用黨)：';
                 }
