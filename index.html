@@ -2719,9 +2719,16 @@
                 });
 
                 if (JSON.stringify(newLines) !== JSON.stringify(r.lines)) {
-                    const oldName = (r.lines && r.lines.length === 6) ? calculateHexagram(r.lines, "orig").name : "未知";
-                    const newName = calculateHexagram(newLines, "orig").name;
-                    toUpdate.push({ r, n1, n2, tVal, movingLine, newLines, oldName, newName });
+                    const oldOrig = (r.lines && r.lines.length === 6) ? calculateHexagram(r.lines, "orig").name : "未知";
+                    const oldChg = (r.lines && r.lines.length === 6 && r.lines.some(v => v === 6 || v === 9)) ? calculateHexagram(r.lines, "changed").name : "靜卦";
+                    const newOrig = calculateHexagram(newLines, "orig").name;
+                    const newChg = newLines.some(v => v === 6 || v === 9) ? calculateHexagram(newLines, "changed").name : "靜卦";
+                    toUpdate.push({
+                        r, n1, n2, tVal, movingLine, newLines,
+                        oldName: oldOrig, newName: newOrig,
+                        oldFull: `${oldOrig} 之 ${oldChg}`,
+                        newFull: `${newOrig} 之 ${newChg}`
+                    });
                 }
             });
 
@@ -2745,12 +2752,29 @@
                     movingLine: x.movingLine
                 };
                 x.r.method = `梅花易數 (下${x.n1}, 上${x.n2}, ${x.r.meihua.timeText}, 動${x.movingLine}爻)`;
+                const fixNote = `[系統修正上下卦] 原【${x.oldFull}】➔ 新【${x.newFull}】（待重新驗證）`;
+                if (!x.r.notes) x.r.notes = fixNote;
+                else if (!x.r.notes.includes('[系統修正上下卦]')) x.r.notes = `${x.r.notes}\n${fixNote}`;
+                x.r.recalcPending = true;
                 pushRecordToCloud(x.r);
             });
 
             setStoredRecords(records);
             loadRecordsList();
-            alert(`✅ 已完成重算 ${toUpdate.length} 筆舊梅花紀錄${currentUser ? '，並同步至 Google 雲端！' : '！'}`);
+            alert(`✅ 已完成重算 ${toUpdate.length} 筆舊梅花紀錄並自動加上「[系統修正上下卦]」備註與 ⚠️ 徽章！\n您可在搜尋框輸入「系統修正」快速篩選重新驗證${currentUser ? '（已同步至 Google 雲端）' : ''}。`);
+        }
+
+        function markRecalcVerified(id) {
+            const records = getStoredRecords();
+            const record = records.find(r => r.id === id);
+            if (!record) return;
+            record.recalcPending = false;
+            if (record.notes) {
+                record.notes = record.notes.replace('（待重新驗證）', '（已重新驗證）');
+            }
+            setStoredRecords(records);
+            pushRecordToCloud(record);
+            loadRecordsList();
         }
 
         let currentRecordStatusFilter = 'all';
@@ -3004,7 +3028,7 @@
                 const notesHtml = r.notes ? `
                     <div class="text-xs bg-amber-50/70 border border-amber-200 text-amber-950 p-2.5 rounded mt-2 flex items-start gap-2">
                         <span class="font-bold shrink-0 text-amber-900">📝 情況備註：</span>
-                        <span class="leading-relaxed flex-1">${r.notes}</span>
+                        <span class="leading-relaxed flex-1 whitespace-pre-line">${r.notes}</span>
                     </div>
                 ` : `
                     <div class="text-xs bg-gray-50/80 text-gray-400 border border-gray-100 p-2 rounded mt-2 flex items-center justify-between">
@@ -3041,6 +3065,7 @@
                             <button onclick="cycleOutcomeStatus(${r.id})" class="text-xs px-2.5 py-0.5 rounded-full font-bold border transition cursor-pointer ${outcomeMeta.cls}" title="點擊快速切換應驗狀態">
                                 ${outcomeMeta.label}
                             </button>
+                            ${r.recalcPending ? `<button onclick="markRecalcVerified(${r.id})" class="text-xs px-2.5 py-0.5 rounded-full font-bold border border-orange-400 bg-orange-100 text-orange-900 hover:bg-emerald-100 hover:text-emerald-800 hover:border-emerald-300 transition cursor-pointer" title="此筆已自動重算上下卦，驗證完成後點擊消除標記">⚠️ 已重算待驗證</button>` : ''}
                             <span class="bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded font-bold border border-amber-200">
                                 ${orig.name} 之 ${changed}
                             </span>
