@@ -2738,19 +2738,34 @@
 
                 const needsLineFix = JSON.stringify(newLines) !== JSON.stringify(r.lines);
                 const differsFromOldAlgo = JSON.stringify(newLines) !== JSON.stringify(oldAlgoLines);
-                const alreadyAnnotated = !!(r.notes && r.notes.includes('[系統修正上下卦]'));
+                const hasOldNoteFormat = !!(r.notes && r.notes.includes('[系統修正上下卦]') && !r.notes.includes('變卦：'));
+                const alreadyAnnotated = !!(r.notes && r.notes.includes('[系統修正上下卦]') && r.notes.includes('變卦：'));
 
-                if (needsLineFix || (differsFromOldAlgo && !alreadyAnnotated)) {
+                if (needsLineFix || (differsFromOldAlgo && (!alreadyAnnotated || hasOldNoteFormat))) {
                     const refOldLines = needsLineFix ? ((r.lines && r.lines.length === 6) ? r.lines : oldAlgoLines) : oldAlgoLines;
+                    const getChgSummary = (linesArr, mvLine) => {
+                        const hasMv = linesArr.some(v => v === 6 || v === 9);
+                        if (!hasMv) return { name: "靜卦", label: "靜卦" };
+                        const oH = calculateHexagram(linesArr, "orig");
+                        const cH = calculateHexagram(linesArr, "changed");
+                        const tiPos = (mvLine <= 3) ? "upper" : "lower";
+                        const tiW = trigramData[tiPos === "upper" ? oH.upperVal : oH.lowerVal]?.wuxing;
+                        const cYongW = trigramData[tiPos === "upper" ? cH.lowerVal : cH.upperVal]?.wuxing;
+                        const rel = getTiYongRelation(tiW, cYongW);
+                        const relTag = rel ? rel.text.split(" ")[0] : "";
+                        return { name: cH.name, label: relTag ? `${cH.name}（${relTag}）` : cH.name };
+                    };
                     const oldOrig = calculateHexagram(refOldLines, "orig").name;
-                    const oldChg = refOldLines.some(v => v === 6 || v === 9) ? calculateHexagram(refOldLines, "changed").name : "靜卦";
+                    const oldChgInfo = getChgSummary(refOldLines, movingLine);
                     const newOrig = calculateHexagram(newLines, "orig").name;
-                    const newChg = newLines.some(v => v === 6 || v === 9) ? calculateHexagram(newLines, "changed").name : "靜卦";
+                    const newChgInfo = getChgSummary(newLines, movingLine);
                     toUpdate.push({
-                        r, n1, n2, tVal, movingLine, newLines, needsLineFix,
+                        r, n1, n2, tVal, movingLine, newLines, needsLineFix, hasOldNoteFormat,
                         oldName: oldOrig, newName: newOrig,
-                        oldFull: `${oldOrig} 之 ${oldChg}`,
-                        newFull: `${newOrig} 之 ${newChg}`
+                        oldChgLabel: oldChgInfo.label,
+                        newChgLabel: newChgInfo.label,
+                        oldFull: `${oldOrig} 之 ${oldChgInfo.name}`,
+                        newFull: `${newOrig} 之 ${newChgInfo.name}`
                     });
                 }
             });
@@ -2762,9 +2777,9 @@
 
             const fixCount = toUpdate.filter(x => x.needsLineFix).length;
             const markOnlyCount = toUpdate.length - fixCount;
-            const preview = toUpdate.slice(0, 6).map(x => `• ${x.r.title}：${x.oldFull} ➔ ${x.newFull}${x.needsLineFix ? ' [需重算]' : ' [補標註]'}`).join('\n');
+            const preview = toUpdate.slice(0, 6).map(x => `• ${x.r.title}：變卦 ${x.oldChgLabel} ➔ ${x.newChgLabel}${x.needsLineFix ? ' [需重算]' : ' [補標註]'}`).join('\n');
             const more = toUpdate.length > 6 ? `\n...其餘共 ${toUpdate.length} 筆` : '';
-            const ok = confirm(`共找到 ${toUpdate.length} 筆受上下卦對調影響的梅花紀錄（${fixCount} 筆需重算、${markOnlyCount} 筆已重算將補上標註）：\n\n${preview}${more}\n\n確定要批次處理並自動加上「⚠️ 已重算待驗證」徽章與備註嗎？\n（六爻硬幣起卦與上下卦相同的紀錄不會受影響）`);
+            const ok = confirm(`共找到 ${toUpdate.length} 筆受上下卦對調影響的梅花紀錄（${fixCount} 筆需重算、${markOnlyCount} 筆將補上／更新變卦標註）：\n\n${preview}${more}\n\n確定要批次處理並更新備註嗎？\n（六爻硬幣起卦與上下卦相同的紀錄不會受影響）`);
             if (!ok) return;
 
             toUpdate.forEach(x => {
@@ -2777,10 +2792,17 @@
                     movingLine: x.movingLine
                 };
                 x.r.method = `梅花易數 (下${x.n1}, 上${x.n2}, ${x.r.meihua.timeText}, 動${x.movingLine}爻)`;
-                const fixNote = `[系統修正上下卦] 原【${x.oldFull}】➔ 新【${x.newFull}】（待重新驗證）`;
-                if (!x.r.notes) x.r.notes = fixNote;
-                else if (!x.r.notes.includes('[系統修正上下卦]')) x.r.notes = `${x.r.notes}\n${fixNote}`;
-                x.r.recalcPending = true;
+                const alreadyVerified = !!(x.r.notes && x.r.notes.includes('（已重新驗證）'));
+                const statusSuffix = alreadyVerified ? '（已重新驗證）' : '（待重新驗證）';
+                const fixNote = `[系統修正上下卦] 變卦：原【${x.oldChgLabel}】➔ 新【${x.newChgLabel}】｜本卦：${x.oldName} ➔ ${x.newName}${statusSuffix}`;
+                if (!x.r.notes) {
+                    x.r.notes = fixNote;
+                } else if (x.hasOldNoteFormat) {
+                    x.r.notes = x.r.notes.replace(/\[系統修正上下卦\][^\n]*/, fixNote);
+                } else if (!x.r.notes.includes('[系統修正上下卦]')) {
+                    x.r.notes = `${x.r.notes}\n${fixNote}`;
+                }
+                if (!alreadyVerified) x.r.recalcPending = true;
                 pushRecordToCloud(x.r);
             });
 
