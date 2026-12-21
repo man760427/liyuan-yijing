@@ -636,7 +636,7 @@
                             <div class="flex items-center gap-2">
                                 <span class="text-xl md:text-2xl font-bold text-amber-950">📜 梅花易數 ‧ 體用月令三卦大成總斷</span>
                             </div>
-                            <p class="text-xs text-amber-900/70 mt-1">融匯本互變三卦 ‧ 體黨用黨氣數 ‧ 通關搭橋 ‧ 貪生忘剋 ‧ 月令生剋斷</p>
+                            <p class="text-xs text-amber-900/70 mt-1">融匯本互變三卦 ‧ 體黨用黨氣數 ‧ 正反通關搭橋 ‧ 貪生忘剋 ‧ 月令生剋斷</p>
                         </div>
                         <div id="master-pattern-badge" class="px-4 py-1.5 rounded-lg border-2 font-bold text-sm md:text-base tracking-wider shadow-sm">
                             --
@@ -1310,12 +1310,22 @@
                 tags.push("用黨多成立", `本互變月令皆${origYongWuxing}`, "用勢極盛", "謹慎避退");
                 yongScore += 45;
             } else if (bridgeFound) {
-                patternTitle = "【通關搭橋 ‧ 化煞為生逢凶化吉】";
+                patternTitle = "【正通關搭橋 ‧ 化煞為生逢凶化吉】";
                 patternClass = "border-teal-600 text-teal-800 bg-teal-50";
-                tags.push("通關搭橋", `${bridgeFound.attacker}生${bridgeFound.bridge}生${bridgeFound.target}`, "絕處逢生", "貴人調停");
-                // 通關效應：凶氣化為吉氣
+                tags.push("正通關搭橋", `${bridgeFound.attacker}生${bridgeFound.bridge}生${bridgeFound.target}`, "絕處逢生", "貴人調停");
+                // 正通關效應：凶氣化為吉氣
                 yongScore = Math.max(10, yongScore - 35);
                 tiScore += 35;
+                if (reverseBridgeFound) {
+                    tags.push("兼見反通關", `體${reverseBridgeFound.ti}生${reverseBridgeFound.bridge}生用${reverseBridgeFound.target}`);
+                }
+            } else if (reverseBridgeFound) {
+                patternTitle = "【反通關搭橋 ‧ 洩體資用掌控減弱】";
+                patternClass = "border-amber-600 text-amber-900 bg-amber-50";
+                tags.push("反通關搭橋", `體${reverseBridgeFound.ti}生${reverseBridgeFound.bridge}生用${reverseBridgeFound.target}`, "洩體資用", reverseBridgeFound.sourceText);
+                // 反通關效應：原體剋用優勢減弱，反遭洩體助用
+                tiScore = Math.max(10, tiScore - 20);
+                yongScore += 20;
             } else if (greedFound) {
                 patternTitle = "【貪生忘剋 ‧ 敵勢自解轉危為安】";
                 patternClass = "border-amber-600 text-amber-800 bg-amber-50";
@@ -1432,7 +1442,9 @@
 
             let stage2 = "";
             if (bridgeFound) {
-                stage2 = `互卦現【${bridgeFound.bridge}】氣搭建通關之橋！本來【${bridgeFound.attacker}】剋【${bridgeFound.target}】之大煞，轉化為「${bridgeFound.attacker}生${bridgeFound.bridge}、${bridgeFound.bridge}生${bridgeFound.target}」，過程中有關鍵中介人或新轉機，化解危機！`;
+                stage2 = `【正通關】得 ${bridgeFound.sourceText} 之【${bridgeFound.bridge}】氣搭建護體之橋！本來【${bridgeFound.attacker}】剋【${bridgeFound.target}】之大煞，轉化為「${bridgeFound.attacker}生${bridgeFound.bridge}、${bridgeFound.bridge}生${bridgeFound.target}」，過程中有關鍵中介人或新轉機，化解危機！`;
+            } else if (reverseBridgeFound) {
+                stage2 = `【反通關】原為體(${reverseBridgeFound.ti})剋用(${reverseBridgeFound.target})，卻因 ${reverseBridgeFound.sourceText} 之【${reverseBridgeFound.bridge}】氣居中搭橋，變成「體${reverseBridgeFound.ti}生${reverseBridgeFound.bridge}、${reverseBridgeFound.bridge}生用${reverseBridgeFound.target}」，過程中力量外洩、反助用卦！`;
             } else if (greedFound) {
                 stage2 = `互卦現【${greedFound.child}】之氣，【${greedFound.attacker}】貪戀生【${greedFound.child}】而忘記剋體卦，敵對力量被分散轉移，過程中關關難過關關過！`;
             } else {
@@ -1452,7 +1464,9 @@
             } else if (isYongPartyDuo) {
                 finalAdvise = `【用黨多成立警訊】：用卦（${origYongWuxing}）之本卦、互卦、變卦與月令四者皆同屬【${origYongWuxing}】氣，用黨結聚成勢、體勢相對孤弱。宜保守防禦、審慎避險，切忌躁進！`;
             } else if (bridgeFound) {
-                finalAdvise = `【通關化煞訣】：卦中雖逢剋害，但妙得【${bridgeFound.bridge}】氣搭橋通關！凡事切忌硬碰硬，應主動尋找屬【${bridgeFound.bridge}】之貴人（如仲介、法律、長輩或協調者）居中斡旋，必能轉危為安、反敗為勝！`;
+                finalAdvise = `【正通關化煞訣】：卦中雖逢剋害，但妙得 ${bridgeFound.sourceText} 之【${bridgeFound.bridge}】氣搭橋正通關！凡事切忌硬碰硬，應主動尋找屬【${bridgeFound.bridge}】之貴人（如仲介、法律、長輩或協調者）居中斡旋，必能轉危為安、反敗為勝！`;
+            } else if (reverseBridgeFound) {
+                finalAdvise = `【反通關警語】：本有「體(${reverseBridgeFound.ti})剋用(${reverseBridgeFound.target})」之掌握力，但因 ${reverseBridgeFound.sourceText} 居中形成【體${reverseBridgeFound.ti}生${reverseBridgeFound.bridge}生用${reverseBridgeFound.target}】反通關！我方力量反而洩氣去生助用卦，宜防付出多卻替對方做嫁衣，應收斂資源、避免硬拼。`;
             } else if (greedFound) {
                 finalAdvise = "【貪生解厄訣】：剋我者因貪生而忘剋，凶氣已散大半。事情轉機在於轉換思維，主動開闢新合作模式或轉移對手矛盾，即可化險為夷。";
             } else if (isAllTi || tiPercent >= 65) {
