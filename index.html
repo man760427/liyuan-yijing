@@ -181,44 +181,47 @@
         <div class="p-3 md:p-6">
             
             <!-- 分頁切換按鈕 -->
-            <div class="flex justify-center gap-3 mb-6 flex-wrap">
-                <button onclick="switchTab('coin')" id="tab-coin" class="px-5 py-2 border rounded-full font-semibold transition tab-active shadow-sm text-sm md:text-base">
-                    🪙 硬幣起卦 (六爻)
+            <div class="flex justify-center gap-2 md:gap-3 mb-4 flex-wrap">
+                <button onclick="switchTab('coin')" id="tab-coin" class="px-4 py-1.5 border rounded-full font-semibold transition tab-active shadow-xs text-sm">
+                    🪙 硬幣起卦
                 </button>
-                <button onclick="switchTab('number')" id="tab-number" class="px-5 py-2 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-sm text-sm md:text-base">
-                    🔢 數字起卦 (梅花易)
+                <button onclick="switchTab('number')" id="tab-number" class="px-4 py-1.5 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-xs text-sm">
+                    🔢 數字起卦
                 </button>
-                <button onclick="switchTab('calendar')" id="tab-calendar" class="px-5 py-2 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-sm text-sm md:text-base">
+                <button onclick="switchTab('calendar')" id="tab-calendar" class="px-4 py-1.5 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-xs text-sm">
                     📅 擇日曆
                 </button>
-                <button onclick="switchTab('records')" id="tab-records" class="px-5 py-2 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-sm text-sm md:text-base">
+                <button onclick="switchTab('records')" id="tab-records" class="px-4 py-1.5 border rounded-full font-semibold transition tab-inactive hover:bg-gray-100 shadow-xs text-sm">
                     💾 我的紀錄 (<span id="record-count">0</span>)
                 </button>
             </div>
 
-            <!-- 月令選擇器 -->
-            <div class="flex flex-col items-center mb-6 fade-in gap-1.5" id="month-selector-container">
-                <div class="flex items-center gap-2 bg-amber-50 px-4 py-2 rounded-full border border-amber-900/20 shadow-sm flex-wrap justify-center">
-                    <span class="text-sm font-bold text-amber-900">🗓️ 占卜月令 (五行)：</span>
-                    <select id="global-month" onchange="onMonthChange()" class="bg-white border border-amber-300 text-amber-900 rounded px-2 py-1 text-sm outline-none focus:ring focus:ring-amber-200 cursor-pointer">
-                        <option value="">-- 未指定 --</option>
-                        <option value="木">春 (寅、卯月) - 木旺</option>
-                        <option value="火">夏 (巳、午月) - 火旺</option>
-                        <option value="金">秋 (申、酉月) - 金旺</option>
-                        <option value="水">冬 (亥、子月) - 水旺</option>
-                        <option value="土">四季 (辰戌丑未月) - 土旺</option>
-                    </select>
-                    <button type="button" onclick="applyAutoSolarTermMonth(true)" id="btn-auto-month" class="text-[11px] px-2 py-1 rounded-full bg-amber-200/70 hover:bg-amber-300/80 text-amber-950 font-semibold transition cursor-pointer" title="恢復依今日節氣自動帶入">🔄 節氣自動</button>
+            <!-- 精簡起卦準備列（占卜月令 + 問事題目並排整合） -->
+            <div class="flex flex-col lg:flex-row items-stretch lg:items-start justify-center gap-2.5 mb-4 max-w-5xl mx-auto">
+                <!-- 月令選擇器 -->
+                <div class="flex flex-col items-center lg:items-start fade-in gap-1 shrink-0" id="month-selector-container">
+                    <div class="flex items-center gap-1.5 bg-amber-50/90 px-3 py-1.5 rounded-xl border border-amber-900/20 shadow-2xs flex-wrap justify-center w-full lg:w-auto">
+                        <span class="text-xs md:text-sm font-bold text-amber-900">🗓️ 月令：</span>
+                        <select id="global-month" onchange="onMonthChange()" class="bg-white border border-amber-300 text-amber-900 rounded-lg px-2 py-1 text-xs md:text-sm outline-none focus:ring focus:ring-amber-200 cursor-pointer">
+                            <option value="">-- 未指定 --</option>
+                            <option value="木">春 (寅、卯月) - 木旺</option>
+                            <option value="火">夏 (巳、午月) - 火旺</option>
+                            <option value="金">秋 (申、酉月) - 金旺</option>
+                            <option value="水">冬 (亥、子月) - 水旺</option>
+                            <option value="土">四季 (辰戌丑未月) - 土旺</option>
+                        </select>
+                        <button type="button" onclick="applyAutoSolarTermMonth(true)" id="btn-auto-month" class="text-[11px] px-2 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-300/80 text-amber-950 font-semibold transition cursor-pointer" title="恢復依今日節氣自動帶入">🔄 自動</button>
+                    </div>
+                    <div id="solar-term-hint" class="text-[11px] text-amber-800/80 font-medium px-1"></div>
                 </div>
-                <div id="solar-term-hint" class="text-xs text-amber-800/80 font-medium"></div>
-            </div>
 
-            <!-- 問事題目（起卦前可先填寫，起卦後也可隨時修改） -->
-            <div class="flex justify-center mb-4 fade-in" id="question-input-bar">
-                <div class="flex items-center gap-2 bg-[#faf7f2] px-4 py-2 rounded-lg border border-amber-900/15 shadow-xs w-full max-w-2xl">
-                    <span class="text-xs md:text-sm font-bold text-amber-900 shrink-0">📝 問事題目：</span>
-                    <input type="text" id="cast-question-input" oninput="syncQuestionTitle('cast')" placeholder="選填（例：11/14 正二能否買到 24.64？、媽媽手術順利嗎？）" class="flex-1 bg-white border border-amber-300 rounded px-2.5 py-1 text-xs md:text-sm outline-none focus:border-amber-700">
-                    <button type="button" onclick="clearQuestionTitle()" id="btn-clear-question" class="hidden text-xs text-gray-400 hover:text-gray-700 font-bold px-1 cursor-pointer" title="清除題目">✕</button>
+                <!-- 問事題目 -->
+                <div class="flex-1 fade-in" id="question-input-bar">
+                    <div class="flex items-center gap-2 bg-[#faf7f2] px-3 py-1.5 rounded-xl border border-amber-900/15 shadow-2xs w-full">
+                        <span class="text-xs md:text-sm font-bold text-amber-900 shrink-0">📝 題目：</span>
+                        <input type="text" id="cast-question-input" oninput="syncQuestionTitle('cast')" placeholder="選填（例：11/14 買房順利嗎？）" class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs md:text-sm outline-none focus:border-amber-700">
+                        <button type="button" onclick="clearQuestionTitle()" id="btn-clear-question" class="hidden text-xs text-gray-400 hover:text-gray-700 font-bold px-1 cursor-pointer" title="清除題目">✕</button>
+                    </div>
                 </div>
             </div>
 
@@ -649,54 +652,57 @@
                         <!-- 動態填入通關搭橋狀態 -->
                     </div>
 
-                    <!-- 三卦時空流轉演繹 (本卦 -> 互卦 -> 變卦) -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5 text-xs md:text-sm">
-                        <!-- 本卦現況 -->
-                        <div class="bg-white/95 p-3.5 rounded-xl border border-amber-900/15 shadow-2xs">
-                            <div class="font-bold text-amber-950 flex items-center gap-1.5 mb-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-amber-700"></span>
-                                <span>一、起點現況 (本卦)</span>
+                    <!-- 三卦時空流轉演繹與陣營明細（收合保持版面簡潔，點一下即可展開細看） -->
+                    <details class="mb-4 bg-white/75 rounded-xl border border-amber-900/15 p-3 shadow-2xs">
+                        <summary class="cursor-pointer font-bold text-xs md:text-sm text-amber-950 select-none flex items-center justify-between">
+                            <span>📂 展開明細：三卦流轉 (本 ➔ 互 ➔ 變) 與 生扶／剋洩陣營</span>
+                            <span class="text-[11px] font-normal text-amber-800/70">點擊展開 / 收合</span>
+                        </summary>
+                        <div class="mt-3 pt-3 border-t border-amber-900/10 space-y-3">
+                            <!-- 三卦時空流轉演繹 (本卦 -> 互卦 -> 變卦) -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs md:text-sm">
+                                <div class="bg-white/95 p-3 rounded-xl border border-amber-900/15 shadow-2xs">
+                                    <div class="font-bold text-amber-950 flex items-center gap-1.5 mb-1">
+                                        <span class="w-2 h-2 rounded-full bg-amber-700"></span>
+                                        <span>一、起點現況 (本卦)</span>
+                                    </div>
+                                    <p id="master-stage-1" class="text-gray-700 leading-relaxed text-xs">--</p>
+                                </div>
+                                <div class="bg-white/95 p-3 rounded-xl border border-amber-900/15 shadow-2xs">
+                                    <div class="font-bold text-amber-950 flex items-center gap-1.5 mb-1">
+                                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                                        <span>二、中途過程 (互卦)</span>
+                                    </div>
+                                    <p id="master-stage-2" class="text-gray-700 leading-relaxed text-xs">--</p>
+                                </div>
+                                <div class="bg-white/95 p-3 rounded-xl border border-amber-900/15 shadow-2xs">
+                                    <div class="font-bold text-amber-950 flex items-center gap-1.5 mb-1">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-700"></span>
+                                        <span>三、最終歸宿 (變卦)</span>
+                                    </div>
+                                    <p id="master-stage-3" class="text-gray-700 leading-relaxed text-xs">--</p>
+                                </div>
                             </div>
-                            <p id="master-stage-1" class="text-gray-700 leading-relaxed text-xs">--</p>
-                        </div>
-                        <!-- 互卦過程 -->
-                        <div class="bg-white/95 p-3.5 rounded-xl border border-amber-900/15 shadow-2xs">
-                            <div class="font-bold text-amber-950 flex items-center gap-1.5 mb-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-                                <span>二、中途過程 (互卦)</span>
-                            </div>
-                            <p id="master-stage-2" class="text-gray-700 leading-relaxed text-xs">--</p>
-                        </div>
-                        <!-- 變卦結果 -->
-                        <div class="bg-white/95 p-3.5 rounded-xl border border-amber-900/15 shadow-2xs">
-                            <div class="font-bold text-amber-950 flex items-center gap-1.5 mb-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-700"></span>
-                                <span>三、最終歸宿 (變卦)</span>
-                            </div>
-                            <p id="master-stage-3" class="text-gray-700 leading-relaxed text-xs">--</p>
-                        </div>
-                    </div>
 
-                    <!-- 體黨 vs 用黨 陣營明細對照卡 -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5 text-xs">
-                        <!-- 體黨陣營 -->
-                        <div class="bg-emerald-50/80 p-3 rounded-lg border border-emerald-200">
-                            <div class="font-bold text-emerald-900 mb-1 flex items-center justify-between">
-                                <span id="master-ti-team-title">🛡️ 體黨生扶隊伍 (助我之神)：</span>
-                                <span id="master-ti-count" class="text-[11px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">0 卦</span>
+                            <!-- 體黨 vs 用黨 陣營明細對照卡 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                <div class="bg-emerald-50/80 p-3 rounded-lg border border-emerald-200">
+                                    <div class="font-bold text-emerald-900 mb-1 flex items-center justify-between">
+                                        <span id="master-ti-team-title">🛡️ 體黨生扶隊伍 (助我之神)：</span>
+                                        <span id="master-ti-count" class="text-[11px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">0 卦</span>
+                                    </div>
+                                    <div id="master-ti-list" class="space-y-1 text-emerald-800">--</div>
+                                </div>
+                                <div class="bg-rose-50/80 p-3 rounded-lg border border-rose-200">
+                                    <div class="font-bold text-rose-900 mb-1 flex items-center justify-between">
+                                        <span id="master-yong-team-title">⚔️ 用黨剋洩隊伍 (敵煞洩氣)：</span>
+                                        <span id="master-yong-count" class="text-[11px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-semibold">0 卦</span>
+                                    </div>
+                                    <div id="master-yong-list" class="space-y-1 text-rose-800">--</div>
+                                </div>
                             </div>
-                            <div id="master-ti-list" class="space-y-1 text-emerald-800">--</div>
                         </div>
-
-                        <!-- 用黨陣營 -->
-                        <div class="bg-rose-50/80 p-3 rounded-lg border border-rose-200">
-                            <div class="font-bold text-rose-900 mb-1 flex items-center justify-between">
-                                <span id="master-yong-team-title">⚔️ 用黨剋洩隊伍 (敵煞洩氣)：</span>
-                                <span id="master-yong-count" class="text-[11px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-semibold">0 卦</span>
-                            </div>
-                            <div id="master-yong-list" class="space-y-1 text-rose-800">--</div>
-                        </div>
-                    </div>
+                    </details>
 
                     <!-- 易道大師斷語總評框 -->
                     <div class="bg-[#8b2626] text-amber-50 p-4 md:p-5 rounded-xl shadow-md border border-amber-700">
@@ -721,16 +727,16 @@
                     <div id="similar-records-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
                 </div>
 
-                <!-- 五行生剋與旺衰速查卡 -->
-                <div id="wuxing-summary-panel" class="hidden mt-6 bg-[#fbf9f4] border border-amber-900/15 rounded-xl p-5 shadow-sm fade-in">
-                    <div class="flex items-center justify-between border-b border-amber-900/10 pb-3 mb-4">
-                        <h3 class="text-base font-bold text-amber-950 flex items-center gap-2">
+                <!-- 五行生剋與旺衰速查卡（預設收合，點一下即可展開） -->
+                <details id="wuxing-summary-panel" class="hidden mt-5 bg-[#fbf9f4] border border-amber-900/15 rounded-xl p-4 shadow-xs fade-in">
+                    <summary class="cursor-pointer flex items-center justify-between select-none">
+                        <span class="text-sm md:text-base font-bold text-amber-950 flex items-center gap-2">
                             <span>☯ 五行生剋法則與月令旺衰精解</span>
-                        </h3>
-                        <span class="text-xs text-amber-900/80 bg-amber-100/70 px-2.5 py-0.5 rounded-full border border-amber-900/10 font-medium">易學生剋指南</span>
-                    </div>
+                        </span>
+                        <span class="text-xs text-amber-900/80 bg-amber-100/70 px-2.5 py-0.5 rounded-full border border-amber-900/10 font-medium">點擊展開參考</span>
+                    </summary>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm mt-4 pt-3 border-t border-amber-900/10">
                         <!-- 相生相剋法則 -->
                         <div class="bg-white p-3.5 rounded-lg border border-gray-200/90 shadow-xs space-y-2.5">
                             <div>
@@ -771,7 +777,7 @@
                             </div>
                         </div>
                     </div>
-                </div>
+                </details>
             </div>
 
         </div>
