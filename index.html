@@ -1208,17 +1208,26 @@
                 monthEffect = "🗓️ 月令司權：未指定月令。建議於上方選單指定占卜月份，以獲取天時旺衰精斷。";
             }
 
-            // 通關搭橋法 (Bridging)：正通關（護體）vs 反通關（洩體資用）
-            // 1. 正通關：用剋體時，局中或月令存在中間五行（用 -> 橋 -> 體）
-            const attackerList = yongParty.filter(y => wuxingRelations[y.wuxing].overcomes === tiWuxing);
+            // 通關搭橋法 (Bridging) 嚴格規則：僅看「本卦用卦、變卦用卦」與「月令」，絕不納入互卦！
+            const bridgeGuaList = [
+                { name: "本卦用卦", wuxing: origYongWuxing }
+            ];
+            if (hasMovingLines) {
+                bridgeGuaList.push({ name: "變卦用卦", wuxing: chgYongWuxing });
+            }
+
+            const bridgeAttackers = bridgeGuaList.filter(g => wuxingRelations[g.wuxing].overcomes === tiWuxing);
+            const bridgeControlled = bridgeGuaList.filter(g => wuxingRelations[tiWuxing].overcomes === g.wuxing);
             let bridgeFound = null;
+            let reverseBridgeFound = null;
             let greedFound = null;
 
-            if (attackerList.length > 0) {
-                for (let att of attackerList) {
+            // 1. 正通關：本卦或變卦「用剋體」，且本卦用卦／變卦用卦／月令存在中間五行（用 -> 橋 -> 體）
+            if (bridgeAttackers.length > 0) {
+                for (let att of bridgeAttackers) {
                     const bridgeElem = wuxingRelations[att.wuxing].generates;
                     if (wuxingRelations[bridgeElem].generates === tiWuxing) {
-                        const fieldHit = fieldGuaList.find(f => f.wuxing === bridgeElem);
+                        const fieldHit = bridgeGuaList.find(f => f.wuxing === bridgeElem);
                         const monthHit = (monthWuxing === bridgeElem);
                         if (fieldHit || monthHit) {
                             const sources = [];
@@ -1234,11 +1243,11 @@
                             break;
                         }
                     }
-                    
-                    // 貪生忘剋：攻擊者所生的五行在局中存在（貪戀生子而忘卻剋體）
+
+                    // 貪生忘剋：僅看本卦用卦／變卦用卦／月令
                     const childElem = wuxingRelations[att.wuxing].generates;
-                    const inFieldChild = fieldGuaList.some(f => f.wuxing === childElem && f.wuxing !== tiWuxing);
-                    if (inFieldChild) {
+                    const inBridgePool = bridgeGuaList.some(f => f.wuxing === childElem && f.wuxing !== tiWuxing);
+                    if (inBridgePool) {
                         greedFound = {
                             attacker: att.wuxing,
                             child: childElem,
@@ -1249,14 +1258,12 @@
                 }
             }
 
-            // 2. 反通關（洩體資用）：體剋用時，局中或月令存在中間五行（體 -> 橋 -> 用，如乾金生水、水生巽木）
-            let reverseBridgeFound = null;
-            const tiControlledList = neutralParty; // 體剋用之卦
-            if (tiControlledList.length > 0) {
+            // 2. 反通關（洩體資用）：本卦或變卦「體剋用」，且本卦用卦／變卦用卦／月令存在中間五行（體 -> 橋 -> 用）
+            if (bridgeControlled.length > 0) {
                 const bridgeElem = wuxingRelations[tiWuxing].generates;
-                for (let targetGua of tiControlledList) {
+                for (let targetGua of bridgeControlled) {
                     if (wuxingRelations[bridgeElem].generates === targetGua.wuxing) {
-                        const fieldHit = fieldGuaList.find(f => f.wuxing === bridgeElem);
+                        const fieldHit = bridgeGuaList.find(f => f.wuxing === bridgeElem);
                         const monthHit = (monthWuxing === bridgeElem);
                         if (fieldHit || monthHit) {
                             const sources = [];
@@ -1399,8 +1406,8 @@
                     </div>
                 `);
             }
-            if (!bridgeFound && attackerList.length > 0) {
-                const attW = attackerList[0].wuxing;
+            if (!bridgeFound && bridgeAttackers.length > 0) {
+                const attW = bridgeAttackers[0].wuxing;
                 const neededBridge = wuxingRelations[attW].generates;
                 bridgeCards.push(`
                     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 p-3.5 bg-rose-50 border-2 border-rose-300 rounded-xl text-rose-900 shadow-xs">
@@ -1974,15 +1981,17 @@
                 `;
             };
 
+            // 通關搭橋法來源池：僅看本卦用卦、變卦用卦（若有動爻）與月令，絕不納入互卦
             const fieldWuxingPool = [
                 { label: "月令", w: currentMonthWuxing },
-                { label: "互卦上", w: trigramData[mutualUpper]?.wuxing },
-                { label: "互卦下", w: trigramData[mutualLower]?.wuxing },
-                { label: "本卦用", w: origYongWuxing },
-                { label: "變卦用", w: changedYongWuxing }
-            ].filter(x => x.w);
+                { label: "本卦用", w: origYongWuxing }
+            ];
+            if (hasMovingLines) {
+                fieldWuxingPool.push({ label: "變卦用", w: changedYongWuxing });
+            }
+            const validBridgePool = fieldWuxingPool.filter(x => x.w);
 
-            const renderTiYongUI = (elementId, tiW, yongW) => {
+            const renderTiYongUI = (elementId, tiW, yongW, enableBridge = true) => {
                 const el = document.getElementById(elementId);
                 const info = getTiYongRelation(tiW, yongW);
                 if (info) {
@@ -1990,18 +1999,20 @@
                     const shortTag = info.text.split(" ")[0];
                     let bridgeHintHtml = "";
 
-                    // 單卡即時通關／反通關偵測
-                    if (wuxingRelations[yongW]?.overcomes === tiW) {
-                        const bElem = wuxingRelations[yongW].generates;
-                        const srcs = fieldWuxingPool.filter(x => x.w === bElem).map(x => x.label);
-                        if (srcs.length > 0) {
-                            bridgeHintHtml = `<div class="mt-1.5 pt-1.5 border-t border-current/15 text-teal-900 font-bold">🌉 正通關：用(${yongW}) ➔ 生${bElem} ➔ 生體(${tiW})〔來源：${[...new Set(srcs)].join('、')}〕</div>`;
-                        }
-                    } else if (wuxingRelations[tiW]?.overcomes === yongW) {
-                        const bElem = wuxingRelations[tiW].generates;
-                        const srcs = fieldWuxingPool.filter(x => x.w === bElem).map(x => x.label);
-                        if (srcs.length > 0) {
-                            bridgeHintHtml = `<div class="mt-1.5 pt-1.5 border-t border-current/15 text-amber-900 font-bold">⚠️ 反通關：體(${tiW}) ➔ 生${bElem} ➔ 生用(${yongW})〔來源：${[...new Set(srcs)].join('、')}，洩體助用〕</div>`;
+                    // 單卡即時通關／反通關偵測（僅本卦與變卦啟用，互卦不納入通關搭橋法）
+                    if (enableBridge) {
+                        if (wuxingRelations[yongW]?.overcomes === tiW) {
+                            const bElem = wuxingRelations[yongW].generates;
+                            const srcs = validBridgePool.filter(x => x.w === bElem).map(x => x.label);
+                            if (srcs.length > 0) {
+                                bridgeHintHtml = `<div class="mt-1.5 pt-1.5 border-t border-current/15 text-teal-900 font-bold">🌉 正通關：用(${yongW}) ➔ 生${bElem} ➔ 生體(${tiW})〔來源：${[...new Set(srcs)].join('、')}〕</div>`;
+                            }
+                        } else if (wuxingRelations[tiW]?.overcomes === yongW) {
+                            const bElem = wuxingRelations[tiW].generates;
+                            const srcs = validBridgePool.filter(x => x.w === bElem).map(x => x.label);
+                            if (srcs.length > 0) {
+                                bridgeHintHtml = `<div class="mt-1.5 pt-1.5 border-t border-current/15 text-amber-900 font-bold">⚠️ 反通關：體(${tiW}) ➔ 生${bElem} ➔ 生用(${yongW})〔來源：${[...new Set(srcs)].join('、')}，洩體助用〕</div>`;
+                            }
                         }
                     }
 
@@ -2023,7 +2034,7 @@
 
             document.getElementById('mutual-hex-name').innerText = mutualName;
             document.getElementById('mutual-wuxing').innerHTML = getWuXingHtml(mutualUpper, mutualLower, mutualUpperTiYong, mutualLowerTiYong);
-            renderTiYongUI('mutual-ti-yong-relation', mutualTiWuxing, mutualYongWuxing);
+            renderTiYongUI('mutual-ti-yong-relation', mutualTiWuxing, mutualYongWuxing, false);
             document.getElementById('mutual-desc').innerText = hexagramDesc[mutualName] || "查無卦辭。";
 
             const renderHexagramLinesWithTrigrams = (containerEl, binaryArray, upperIdx, lowerIdx, upTY, lowTY, movingLineArray = null) => {
