@@ -279,6 +279,7 @@
                         <button id="btn-sync-now" onclick="syncRecordsFromCloud(false)" class="hidden px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs rounded transition shadow">🔄 立即同步</button>
                         <button id="btn-migrate-local" onclick="migrateLocalRecordsToCloud()" class="hidden px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white text-xs rounded transition shadow">☁️ 上傳本機舊紀錄</button>
                         <button id="btn-clear-local-only" onclick="clearLocalOnlyRecords()" class="hidden px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs rounded transition border border-slate-300">🧹 清除本機舊檔</button>
+                        <button onclick="recalculateMeihuaRecords()" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs rounded transition shadow font-semibold" title="將所有舊的梅花數字紀錄重新以「第一數下卦、第二數上卦」排盤並同步">🔄 重算舊梅花紀錄</button>
                         <button onclick="exportRecordsJson()" class="px-3 py-1 bg-amber-800 hover:bg-amber-900 text-white text-xs rounded transition shadow">📤 匯出備份 (JSON)</button>
                         <label class="px-3 py-1 bg-gray-700 hover:bg-gray-800 text-white text-xs rounded transition shadow cursor-pointer">
                             📥 匯入檔案 <input type="file" accept=".json" onchange="importRecordsFile(event)" class="hidden">
@@ -2675,6 +2676,81 @@
 
         function renameRecordItem(id) {
             openEditModal(id);
+        }
+
+        // 一鍵依「第一數下卦、第二數上卦」重算所有舊梅花數字紀錄並同步雲端
+        function recalculateMeihuaRecords() {
+            const records = getStoredRecords();
+            if (!records || records.length === 0) {
+                alert("目前沒有任何紀錄可重算。");
+                return;
+            }
+            const toUpdate = [];
+            records.forEach(r => {
+                const isMeihua = !!(r.meihua || (r.method && r.method.includes("梅花易數")));
+                if (!isMeihua) return;
+
+                let n1 = r.meihua?.num1;
+                let n2 = r.meihua?.num2;
+                let tVal = r.meihua?.timeVal;
+                if ((!n1 || !n2) && r.method) {
+                    const m1 = r.method.match(/(?:上|天數|第一數)(\d+)/);
+                    const m2 = r.method.match(/(?:下|地數|第二數)(\d+)/);
+                    if (m1) n1 = parseInt(m1[1]);
+                    if (m2) n2 = parseInt(m2[1]);
+                }
+                if (!n1 || !n2) return;
+                if (!tVal) tVal = 1;
+
+                const lowerGuaNum = n1 % 8 === 0 ? 8 : n1 % 8;
+                const upperGuaNum = n2 % 8 === 0 ? 8 : n2 % 8;
+                const movingLine = (n1 + n2 + tVal) % 6 === 0 ? 6 : (n1 + n2 + tVal) % 6;
+
+                const lowerBin = plumBlossomToBinary[lowerGuaNum];
+                const upperBin = plumBlossomToBinary[upperGuaNum];
+                const binaryArray = [];
+                for (let i = 0; i < 3; i++) binaryArray.push((lowerBin >> i) & 1);
+                for (let i = 0; i < 3; i++) binaryArray.push((upperBin >> i) & 1);
+
+                const newLines = binaryArray.map((val, index) => {
+                    const isMoving = (index + 1 === movingLine);
+                    if (val === 1) return isMoving ? 9 : 7;
+                    return isMoving ? 6 : 8;
+                });
+
+                if (JSON.stringify(newLines) !== JSON.stringify(r.lines)) {
+                    const oldName = (r.lines && r.lines.length === 6) ? calculateHexagram(r.lines, "orig").name : "未知";
+                    const newName = calculateHexagram(newLines, "orig").name;
+                    toUpdate.push({ r, n1, n2, tVal, movingLine, newLines, oldName, newName });
+                }
+            });
+
+            if (toUpdate.length === 0) {
+                alert("✅ 所有梅花紀錄都已經符合「第一數下卦、第二數上卦」，不需要修正！");
+                return;
+            }
+
+            const preview = toUpdate.slice(0, 5).map(x => `• ${x.r.title}：${x.oldName} ➔ ${x.newName}`).join('\n');
+            const more = toUpdate.length > 5 ? `\n...其餘共 ${toUpdate.length} 筆` : '';
+            const ok = confirm(`找到 ${toUpdate.length} 筆舊梅花紀錄的上下卦需要修正為「第一數下卦、第二數上卦」：\n\n${preview}${more}\n\n確定要批次重算並同步更新嗎？\n（六爻硬幣起卦紀錄不會受到影響）`);
+            if (!ok) return;
+
+            toUpdate.forEach(x => {
+                x.r.lines = x.newLines;
+                x.r.meihua = {
+                    num1: x.n1,
+                    num2: x.n2,
+                    timeVal: x.tVal,
+                    timeText: x.r.meihua?.timeText || `${x.tVal}時`,
+                    movingLine: x.movingLine
+                };
+                x.r.method = `梅花易數 (下${x.n1}, 上${x.n2}, ${x.r.meihua.timeText}, 動${x.movingLine}爻)`;
+                pushRecordToCloud(x.r);
+            });
+
+            setStoredRecords(records);
+            loadRecordsList();
+            alert(`✅ 已完成重算 ${toUpdate.length} 筆舊梅花紀錄${currentUser ? '，並同步至 Google 雲端！' : '！'}`);
         }
 
         let currentRecordStatusFilter = 'all';
