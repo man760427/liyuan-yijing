@@ -279,7 +279,7 @@
                         <button id="btn-sync-now" onclick="syncRecordsFromCloud(false)" class="hidden px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs rounded transition shadow">🔄 立即同步</button>
                         <button id="btn-migrate-local" onclick="migrateLocalRecordsToCloud()" class="hidden px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white text-xs rounded transition shadow">☁️ 上傳本機舊紀錄</button>
                         <button id="btn-clear-local-only" onclick="clearLocalOnlyRecords()" class="hidden px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs rounded transition border border-slate-300">🧹 清除本機舊檔</button>
-                        <button onclick="recalculateMeihuaRecords()" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs rounded transition shadow font-semibold" title="將所有舊的梅花數字紀錄重新以「第一數下卦、第二數上卦」排盤並同步">🔄 重算舊梅花紀錄</button>
+                        <button onclick="recalculateMeihuaRecords()" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs rounded transition shadow font-semibold" title="自動找出所有上下卦受影響的梅花紀錄，修正排盤並補上「原卦 ➔ 新卦」備註與待驗證徽章">🔄 重算／標註受影響紀錄</button>
                         <button onclick="exportRecordsJson()" class="px-3 py-1 bg-amber-800 hover:bg-amber-900 text-white text-xs rounded transition shadow">📤 匯出備份 (JSON)</button>
                         <label class="px-3 py-1 bg-gray-700 hover:bg-gray-800 text-white text-xs rounded transition shadow cursor-pointer">
                             📥 匯入檔案 <input type="file" accept=".json" onchange="importRecordsFile(event)" class="hidden">
@@ -2716,29 +2716,38 @@
                 if (!n1 || !n2) return;
                 if (!tVal) tVal = 1;
 
-                const lowerGuaNum = n1 % 8 === 0 ? 8 : n1 % 8;
-                const upperGuaNum = n2 % 8 === 0 ? 8 : n2 % 8;
+                const buildLinesFromOrder = (lowNum, upNum, mvLine) => {
+                    const lBin = plumBlossomToBinary[lowNum];
+                    const uBin = plumBlossomToBinary[upNum];
+                    const arr = [];
+                    for (let i = 0; i < 3; i++) arr.push((lBin >> i) & 1);
+                    for (let i = 0; i < 3; i++) arr.push((uBin >> i) & 1);
+                    return arr.map((val, idx) => {
+                        const isMv = (idx + 1 === mvLine);
+                        if (val === 1) return isMv ? 9 : 7;
+                        return isMv ? 6 : 8;
+                    });
+                };
+
+                const g1 = n1 % 8 === 0 ? 8 : n1 % 8;
+                const g2 = n2 % 8 === 0 ? 8 : n2 % 8;
                 const movingLine = (n1 + n2 + tVal) % 6 === 0 ? 6 : (n1 + n2 + tVal) % 6;
 
-                const lowerBin = plumBlossomToBinary[lowerGuaNum];
-                const upperBin = plumBlossomToBinary[upperGuaNum];
-                const binaryArray = [];
-                for (let i = 0; i < 3; i++) binaryArray.push((lowerBin >> i) & 1);
-                for (let i = 0; i < 3; i++) binaryArray.push((upperBin >> i) & 1);
+                const newLines = buildLinesFromOrder(g1, g2, movingLine);      // 新規：第一數下卦、第二數上卦
+                const oldAlgoLines = buildLinesFromOrder(g2, g1, movingLine);  // 舊版：第一數上卦、第二數下卦
 
-                const newLines = binaryArray.map((val, index) => {
-                    const isMoving = (index + 1 === movingLine);
-                    if (val === 1) return isMoving ? 9 : 7;
-                    return isMoving ? 6 : 8;
-                });
+                const needsLineFix = JSON.stringify(newLines) !== JSON.stringify(r.lines);
+                const differsFromOldAlgo = JSON.stringify(newLines) !== JSON.stringify(oldAlgoLines);
+                const alreadyAnnotated = !!(r.notes && r.notes.includes('[系統修正上下卦]'));
 
-                if (JSON.stringify(newLines) !== JSON.stringify(r.lines)) {
-                    const oldOrig = (r.lines && r.lines.length === 6) ? calculateHexagram(r.lines, "orig").name : "未知";
-                    const oldChg = (r.lines && r.lines.length === 6 && r.lines.some(v => v === 6 || v === 9)) ? calculateHexagram(r.lines, "changed").name : "靜卦";
+                if (needsLineFix || (differsFromOldAlgo && !alreadyAnnotated)) {
+                    const refOldLines = needsLineFix ? ((r.lines && r.lines.length === 6) ? r.lines : oldAlgoLines) : oldAlgoLines;
+                    const oldOrig = calculateHexagram(refOldLines, "orig").name;
+                    const oldChg = refOldLines.some(v => v === 6 || v === 9) ? calculateHexagram(refOldLines, "changed").name : "靜卦";
                     const newOrig = calculateHexagram(newLines, "orig").name;
                     const newChg = newLines.some(v => v === 6 || v === 9) ? calculateHexagram(newLines, "changed").name : "靜卦";
                     toUpdate.push({
-                        r, n1, n2, tVal, movingLine, newLines,
+                        r, n1, n2, tVal, movingLine, newLines, needsLineFix,
                         oldName: oldOrig, newName: newOrig,
                         oldFull: `${oldOrig} 之 ${oldChg}`,
                         newFull: `${newOrig} 之 ${newChg}`
@@ -2747,13 +2756,15 @@
             });
 
             if (toUpdate.length === 0) {
-                alert("✅ 所有梅花紀錄都已經符合「第一數下卦、第二數上卦」，不需要修正！");
+                alert("✅ 檢查完畢！沒有尚未標註且受上下卦對調影響的梅花紀錄。");
                 return;
             }
 
-            const preview = toUpdate.slice(0, 5).map(x => `• ${x.r.title}：${x.oldName} ➔ ${x.newName}`).join('\n');
-            const more = toUpdate.length > 5 ? `\n...其餘共 ${toUpdate.length} 筆` : '';
-            const ok = confirm(`找到 ${toUpdate.length} 筆舊梅花紀錄的上下卦需要修正為「第一數下卦、第二數上卦」：\n\n${preview}${more}\n\n確定要批次重算並同步更新嗎？\n（六爻硬幣起卦紀錄不會受到影響）`);
+            const fixCount = toUpdate.filter(x => x.needsLineFix).length;
+            const markOnlyCount = toUpdate.length - fixCount;
+            const preview = toUpdate.slice(0, 6).map(x => `• ${x.r.title}：${x.oldFull} ➔ ${x.newFull}${x.needsLineFix ? ' [需重算]' : ' [補標註]'}`).join('\n');
+            const more = toUpdate.length > 6 ? `\n...其餘共 ${toUpdate.length} 筆` : '';
+            const ok = confirm(`共找到 ${toUpdate.length} 筆受上下卦對調影響的梅花紀錄（${fixCount} 筆需重算、${markOnlyCount} 筆已重算將補上標註）：\n\n${preview}${more}\n\n確定要批次處理並自動加上「⚠️ 已重算待驗證」徽章與備註嗎？\n（六爻硬幣起卦與上下卦相同的紀錄不會受影響）`);
             if (!ok) return;
 
             toUpdate.forEach(x => {
